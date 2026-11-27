@@ -1,232 +1,232 @@
 id,category,question,answer,agent_ok,faithfulness
-1,catalog,How much VRAM does Llama 3 70B need?,Llama 3 70B requires 80GB of VRAM and typically runs at FP16 or FP8 precision. It is designed for deployment on H100 GPUs.,True,1.0
-2,catalog,Which GPU does Mixtral 8x7B require?,Mixtral 8x7B requires an A100 GPU with 80GB of VRAM and uses FP16 precision.,True,1.0
-3,catalog,What precision does Nemotron 3 Ultra 550B support?,"The `nemotron-3-ultra-550b-a55b` NIM supports the following precision configurations:
-
-*   **BF16**: Supported via the `vllm-bf16-tp8-pp1` profile.
-*   **NVFP4**: Supported via the `vllm-nvfp4-tp2-pp1`, `vllm-nvfp4-tp4-pp1`, and `vllm-nvfp4-tp8-pp1` profiles.
-
-**Notes:**
-*   The minimum deployment requires two GPUs.
-*   FP8 profiles were not released for this model because the NVFP4 profiles are verified to work on all tested Hopper-architecture GPUs (such as H100 and H200) and provide better performance.",True,1.0
+1,catalog,How much VRAM does Llama 3 70B need?,"To run Llama 3 70B using NVIDIA NIM, you will need 80GB of VRAM and an H100 GPU. The model supports both FP16 and FP8 precision.",True,0.5
+2,catalog,Which GPU does Mixtral 8x7B require?,Mixtral 8x7B requires an A100 GPU with 80GB of VRAM and FP16 precision.,True,1.0
+3,catalog,What precision does Nemotron 3 Ultra 550B support?,The Nemotron 3 Ultra 550B model supports FP8 precision. It requires H100 GPUs and 320GB of VRAM for deployment.,True,1.0
 4,catalog,Which models require an H100 GPU?,"The following models require an H100 GPU:
 
-*   **Llama 3 70B:** Requires 80GB VRAM, FP16/FP8 precision, and uses a Model-Specific deployment.
-*   **Nemotron 3 Ultra 550B:** Requires 320GB VRAM, FP8 precision, and uses a Day 0 deployment.
-*   **Llama 3.1 405B:** Requires 640GB VRAM, FP8 precision, and uses a Model-Specific deployment.",True,1.0
-5,catalog,How many GPUs does Llama 3.1 405B require to deploy?,"To deploy Llama 3.1 405B using NVIDIA NIM, it requires 640GB of VRAM and H100 GPUs.",True,0.5
-6,docs,What is the difference between NIM Day 0 and NIM Certified?,"NVIDIA offers inference microservices under two main categories: **NIM** and **NIM Certified**. The key differences relate to their intended use cases, hardware validation, support levels, and release cycles.
+*   **Llama 3 70B**: Requires 80GB VRAM, FP16/FP8 precision, and Model-Specific deployment.
+*   **Nemotron 3 Ultra 550B**: Requires 320GB VRAM, FP8 precision, and Day 0 deployment.
+*   **Llama 3.1 405B**: Requires 640GB VRAM, FP8 precision, and Model-Specific deployment.",True,1.0
+5,catalog,How many GPUs does Llama 3.1 405B require to deploy?,"To deploy the Llama 3.1 405B model, you require a system with 640GB of VRAM using H100 GPUs and FP8 precision.",True,0.5
+6,docs,What is the difference between NIM Day 0 and NIM Certified?,"The primary difference between NIM (often referred to in the context of general availability) and NIM Certified lies in the support, stability, and security standards provided for different use cases.
 
-### **NIM (Day 0)**
-*   **Purpose:** Prioritizes rapid access to newly available models.
-*   **Target Audience:** Developers and users who want to explore and experiment with the latest models quickly.
-*   **Availability:** Published within approximately 72 hours (up to three days) of upstream model availability.
-*   **Validation:** Validated to be functional on a small set of NVIDIA GPUs.
-*   **Support:** Available at no charge under applicable license terms. Support is provided through the community via NVIDIA Developer Forums; it is **not** covered by NVIDIA Enterprise support.
+### Summary Table
 
-### **NIM Certified**
-*   **Purpose:** Designed for enterprise production deployments that require stability, predictability, and compliance.
-*   **Target Audience:** Enterprise IT, regulated industries, system integrators, and independent software vendors (ISVs).
-*   **Hardware Validation:** Supports broad compatibility across the NVIDIA hardware installed base.
-*   **Support & Maintenance:** 
-    *   Includes predictable maintenance, CVE handling, and rolling inference stack updates.
-    *   Alignment with NVIDIA AI Enterprise branch rules (**Feature Branch** and **Production Branch**).
-    *   Provides enterprise-grade support via NVIDIA AI Enterprise (requires an active subscription).
-
-#### **Sub-categories of NIM Certified:**
-| Offering | Best For | Support |
+| Offering | Best for | Support |
 | :--- | :--- | :--- |
-| **Feature Branch (FB)** | Production deployments that prioritize newer capabilities and can adopt frequent updates. | Community support; Enterprise support requires an active NVIDIA AI Enterprise subscription. |
-| **Production Branch (PB)** | Mission-critical, security-sensitive, or regulated environments needing a stable, long-term baseline. | Requires an active NVIDIA AI Enterprise subscription for enterprise support. |
+| **NIM** | Exploration and rapid access to new models. | Community support via NVIDIA Developer Forums. |
+| **NIM Certified — Feature Branch** | Production deployments prioritizing new capabilities and frequent updates. | Community support; Enterprise support requires an NVIDIA AI Enterprise subscription. |
+| **NIM Certified — Production Branch** | Mission-critical, security-sensitive, or regulated environments requiring stability. | NVIDIA Enterprise Support included with NVIDIA AI Enterprise subscription. |
 
-In summary, use **NIM** for rapid early exploration and **NIM Certified** for production environments requiring high stability, security SLAs, and enterprise support.",True,1.0
-7,docs,What are the system prerequisites for deploying NIM?,"To deploy NVIDIA NIM, you must satisfy several hardware, software, and configuration requirements. Because these requirements can vary based on the specific model and deployment environment, you should always consult the official documentation for your target setup.
+### Key Differences
 
-### Core Prerequisites
-*   **Hardware and Support:** You must use supported hardware. Refer to the **[Support Matrix for NIMs](https://docs.nvidia.com/nim/)** to find validated hardware, deployment profiles, and GPU configurations for your specific model.
-*   **Software and Drivers:** NIMs are delivered as containers. You need a compatible environment, which includes:
-    *   An NVIDIA GPU with sufficient VRAM for your target model.
-    *   Compatible NVIDIA drivers.
-    *   A container runtime (such as Docker or Kubernetes/Helm).
-*   **Authentication:** You will generally require an **NGC API Key** to pull container images and download model artifacts from the NVIDIA NGC catalog.
+*   **Support:**
+    *   **NIM (Standard):** Provides exploration-level access at no charge. Support is limited to community channels like the NVIDIA Developer Forums.
+    *   **NIM Certified:** Designed for enterprise use. It offers a clear path to NVIDIA Enterprise Support (when paired with an NVIDIA AI Enterprise subscription), which is essential for business-critical applications.
+*   **Stability & Lifecycle:**
+    *   **Production Branches (PB):** A key component of NIM Certified. These branches are isolated from the rapid, sometimes unstable churn of upstream open-source projects, offering long-term stability and predictable behavior.
+*   **Security & Compliance:**
+    *   **NIM Certified:** Includes enterprise-grade security, such as continuous CVE scanning and patching to ensure a hardened infrastructure. 
+    *   **Government-Ready:** Specific versions of NIM Certified Production Branches are designed to meet strict compliance requirements (such as FedRAMP readiness) for government agencies and highly regulated industries.
+*   **Hardware Validation:**
+    *   NIM Certified containers undergo more extensive validation across a broader matrix of hardware SKUs compared to standard NIM releases, ensuring software stability and reliable startup at scale in enterprise environments.
 
-### How to Confirm Your Requirements
-1.  **Consult the Support Matrix:** The [Support Matrix for NIMs](https://docs.nvidia.com/nim/) is the primary source for identifying which GPU and software versions are required for a specific model.
-2.  **Review the Prerequisites Page:** The official [Prerequisites documentation](https://docs.nvidia.com/nim/) provides details on:
-    *   Software requirements.
-    *   Licensing information.
-    *   NGC API key setup.
-3.  **Specific Environment Guides:** If you are deploying in a specific environment (e.g., Kubernetes, AWS, Google Cloud, or Run:ai), use the relevant deployment guide in the NIM documentation, as these guides often list environment-specific prerequisites (such as PVC requirements for Kubernetes or project access for Run:ai).
+In short, while standard NIM is optimized for developers and researchers to quickly test and use models, **NIM Certified** is the enterprise-grade offering optimized for security, stability, and production-scale support.",True,1.0
+7,docs,What are the system prerequisites for deploying NIM?,"To deploy NVIDIA NIM, the system requirements are primarily determined by the specific model you intend to run. Because requirements vary significantly, there is no single ""one-size-fits-all"" hardware configuration.
 
-**If you have a specific model or GPU in mind:** Please provide the model name, and I can query the model catalog to provide the exact VRAM and GPU requirements for that model.",True,1.0
-8,docs,How do I deploy NIM on Run:ai?,"To deploy NVIDIA NIM on Run:ai, follow these steps:
+Instead, you must check the requirements for your target model, which include:
+
+### 1. Hardware Requirements (GPU and Memory)
+NIMs are optimized for specific hardware. Key factors include:
+*   **GPU Type:** Different NIMs are verified on specific NVIDIA GPU architectures (e.g., H100, B200, H20, etc.).
+*   **VRAM (Memory):** Each model profile has a minimum VRAM requirement per GPU.
+*   **Parallelism (TP/PP):** Depending on the model size and hardware, you may need specific Tensor Parallel (TP) or Pipeline Parallel (PP) configurations to fit the model across one or more GPUs.
+
+### 2. How to Check Prerequisites for Your NIM
+You can determine the exact prerequisites for your chosen NIM using these methods:
+
+*   **Support Matrix:** Always consult the [NVIDIA NIM Support Matrix](https://docs.nvidia.com/nim/large-language-models/2.1.7/reference/support-matrix) to find validated hardware and configurations for your model.
+*   **Metadata API:** Use the [NIM Metadata API](https://docs.nvidia.com/nim/metadata-api/about/overview) to programmatically inspect published profiles for a container, which details GPU targeting, memory requirements, and precision.
+*   **`list-model-profiles` Command:** You can inspect the profiles compatible with your specific system hardware by running the following command within the NIM container:
+    ```bash
+    docker run --rm --gpus=all ${NIM_IMAGE} list-model-profiles
+    ```
+    This will output whether a profile is compatible with your hardware and the minimum VRAM required per GPU.
+
+### 3. Software Environment
+*   **Container Runtime:** NVIDIA NIMs are delivered as containers. Ensure you have Docker installed with the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/index.html) configured to allow the container to access your GPUs.
+*   **System Permissions:** The system must allow for the storage of model assets. The default cache directory is `/opt/nim/.cache`, which must be a writable path.
+
+If you have a specific model or GPU in mind, please provide the name, and I can query the specific requirements for you.",True,1.0
+8,docs,How do I deploy NIM on Run:ai?,"To deploy NVIDIA NIM on Run:ai, follow these steps. For detailed platform-specific setup and operations, refer to the [NVIDIA Run:ai Documentation](https://run-ai-docs.nvidia.com/) and the baseline workflow guide: [Deploy Run:ai Inference Workloads with NVIDIA NIM](https://run-ai-docs.nvidia.com/self-hosted/workloads-in-nvidia-run-ai/using-inference/nim-inference).
 
 ### Prerequisites
-*   **Run:ai access:** You must have access to a Run:ai environment (SaaS or self-hosted) with sufficient GPU capacity for inference.
-*   **Project Access:** Ensure you have access to a Run:ai project where you can create inference workloads.
-*   **NGC API Key:** An NGC API key is required to pull NIM container images and download model artifacts.
+1. Ensure you have Run:ai access (SaaS or self-hosted) with GPU capacity for inference.
+2. Have a Run:ai project available for creating inference workloads.
+3. Obtain an NGC API key to pull NIM container images and download model artifacts.
 
 ### Deployment Steps
-1.  **Create Workload:** In the Run:ai UI, create a new **inference workload**.
-2.  **Select NIM:** Choose **NVIDIA NIM** as the inference type.
-3.  **Configure Basics:** Set the workload name and required credentials.
-4.  **Assign Resources:** Set the required GPU count for your model. It is recommended to start with one GPU and scale up after verifying model loading and readiness.
-5.  **Customization (Optional):** Use advanced settings to specify a custom NIM image if necessary.
-6.  **Create:** Finalize the creation of the inference workload.
+1. **Create Workload:** In the Run:ai UI, create a new inference workload.
+2. **Select Type:** Choose **NVIDIA NIM** as the inference type.
+3. **Configure:** Set the workload name, credentials (using your NGC API key), and the required GPU count.
+   * *Tip:* Start with one GPU and scale after confirming successful model loading and readiness.
+4. **Advanced Options (Optional):**
+   * Specify a custom NIM image if necessary.
+   * **LoRA Adapters:** To use LoRA, create a data source in **Workload Manager > Assets > Data & Storage > Data Sources**. Populate the volume with your LoRA files using this structure:
+     ```text
+     /loras/
+       adapter_name/
+         adapter_config.json
+         adapter_model.safetensors   # or adapter_model.bin
+     ```
+   * Configure the environment: Set `NIM_PEFT_SOURCE` to `/loras` in the runtime environment variables and attach/mount the data source to `/loras` in the container.
 
-### Optional: Enable LoRA
-If you need to use LoRA adapters:
-1.  **Create a Data Source:** In the Run:ai UI, go to **Workload Manager > Assets > Data & Storage > Data Sources** and create a new PVC-backed data source.
-2.  **Populate Data:** Ensure the volume contains LoRA adapter files in the following structure:
-    *   `/loras/adapter_name/adapter_config.json`
-    *   `/loras/adapter_name/adapter_model.safetensors` (or `.bin`)
-3.  **Configure Workload:** 
-    *   Set the runtime environment variable `NIM_PEFT_SOURCE` to `/loras`.
-    *   Attach the Run:ai data source and mount it at `/loras`.
+### Verification
+Once the workload is created, confirm that the service reaches a ""Ready"" state within the Run:ai dashboard.",True,1.0
+9,docs,What causes GPU out-of-memory errors with NIM?,"GPU out-of-memory (OOM) errors in NVIDIA NIM typically occur when the memory requirements of the model, the inference engine (like vLLM or SGLang), and the KV cache exceed the available VRAM on the target GPU(s).
 
-### Verify Deployment
-*   Check the workload status in the Run:ai UI to ensure it is in a ""Ready"" state.
-*   Confirm the service is responding by calling the readiness endpoint: `GET /v1/health/ready`. A healthy deployment will return an HTTP 200 response.
+Common causes and scenarios include:
 
-For additional guidance on Run:ai platform operations, refer to the [official NVIDIA Run:ai Documentation](https://docs.nvidia.com/runai/).",True,1.0
-9,docs,What causes GPU out-of-memory errors with NIM?,"GPU out-of-memory (OOM) errors in NIM occur when the total memory required by the model (weights, KV cache, activations, and overhead) exceeds the available VRAM on your GPU.
+*   **Insufficient GPU Memory for Model Weights:** Attempting to run a model on hardware that does not have enough VRAM to hold the model weights (e.g., trying to run a 47 GB model on a 40 GB or 48 GB GPU).
+*   **Default Memory Utilization Settings:** Some NIMs use default GPU memory fraction settings (e.g., 0.92) that may be too high for certain hardware, such as NVIDIA GB10 or specific multi-GPU configurations, leading to OOM errors during engine initialization.
+*   **Excessive KV Cache Reservation:** The KV cache (used to store context for requests) is often pre-allocated. If the allocated percentage is too high for a specific hardware setup, it can lead to OOM during startup or under heavy request load.
+*   **Misconfiguration of Parameters:** Setting parameters like `NIM_MAX_MODEL_LEN` too high can cause memory exhaustion during startup or runtime, especially when the model profile is not tuned for that specific length.
+*   **Inference Engine Overhead:** Specific tasks like CUDA graph capture (during initialization) or processing complex requests can spike memory usage. In some cases, SGLang or vLLM might run out of memory during these phases if the memory budget is not explicitly constrained.
+*   **Profile/Recipe Incompatibilities:** Manually pinning a generic model profile that is not optimized for your specific GPU architecture can cause OOM errors, whereas allowing the NIM to automatically select a tuned profile would resolve the issue.
 
-These errors generally stem from one of the following categories:
+### Troubleshooting and Workarounds
+If you encounter a GPU OOM error, consider these common troubleshooting steps:
 
-### 1. Insufficient VRAM for the Selected Model
-*   **Weight Mismatch:** The model weights alone may exceed the GPU capacity. This is often solved by choosing a more aggressively quantized profile (e.g., FP8 or MXFP4) or using a different Tensor Parallelism (TP) configuration to spread weights across more GPUs.
-*   **KV Cache Requirements:** The Key-Value (KV) cache size is determined by the `max_model_len` (context length). Models with very long native context lengths (e.g., 128K) require substantial memory. If the model weights take up most of your VRAM, there may not be enough room for the KV cache at the default context length.
-    *   **Resolution:** Reduce `--max-model-len` via CLI arguments to fit your workload within the available memory.
+1.  **Adjust Memory Utilization:** For containers experiencing startup OOMs, try reducing the GPU memory fraction. For example, setting `NIM_KVCACHE_PERCENT=0.75` is a known workaround for several NIMs on GB10 hardware.
+2.  **Use Passthrough Arguments:** For specific SGLang deployments, you may need to pass additional flags to the engine to limit memory usage, such as `NIM_PASSTHROUGH_ARGS=""--mem-fraction-static 0.80""`.
+3.  **Check Profile Selection:** Ensure you are not manually overriding the model profile if a tuned profile is available. Leaving `NIM_MODEL_PROFILE` unset allows the NIM to automatically select the most appropriate tuned configuration.
+4.  **Verify Hardware Requirements:** Check the NIM documentation or support matrix to ensure the chosen GPU has sufficient VRAM to load the model at your desired precision (e.g., BF16 vs. FP8).
+5.  **Restart:** In some cases, particularly during engine initialization, a simple restart of the container on the same node may resolve transient OOM issues.",True,1.0
+10,docs,What is a NIM model profile?,"A NIM model profile is a specific configuration definition that optimizes how a model runs on your hardware. It includes settings related to the backend (such as vLLM or SGLang), parallelism strategies (Tensor Parallelism and Pipeline Parallelism), and precision (e.g., BF16).
 
-### 2. Configuration Issues
-*   **`--gpu-memory-utilization`:** This parameter (defaulting to 0.9) controls the fraction of GPU memory budgeted for model operations. Setting this too high can lead to OOM errors because it leaves insufficient overhead for CUDA graph compilation, communication buffers, and other operations.
-*   **vGPU Environment Limitations:** In vGPU environments, the hypervisor reserves a portion of the frame buffer that is not visible to the NIM container. Setting memory utilization too high here can cause OOMs because the application is unaware of the hidden overhead.
-    *   **Resolution:** Start with a more conservative utilization value and increase it gradually.
+### Key Characteristics:
+*   **Hardware Mapping:** Profiles are designed to match your specific GPU requirements, available VRAM, and the compute resources needed for the model.
+*   **Identification:** Each profile can be identified by a unique **Profile ID** (a 64-character hash) or a human-readable **Profile Description** (e.g., `vllm-bf16-tp1-pp1`).
+*   **Management:** You use the `NIM_MODEL_PROFILE` environment variable to inform the NIM container which profile to use.
 
-### 3. Memory Fragmentation
-*   Even if the total free memory appears sufficient, OOM errors can occur if the memory is fragmented. PyTorch requires **contiguous** memory blocks for certain operations. During model loading, temporary allocations can fragment the GPU address space, preventing the allocation of large, individual KV cache tensors.
-    *   **Resolution:** If you see errors mentioning ""reserved by PyTorch but unallocated,"" you can try setting the environment variable `PYTORCH_ALLOC_CONF=expandable_segments:True`.
+### Selecting a Profile:
+1.  **Automatic Selection (Default):** If you do not explicitly set `NIM_MODEL_PROFILE`, NIM will automatically evaluate your hardware and select the most compatible profile from the image's manifest.
+2.  **Intelligent Default:** Setting `NIM_MODEL_PROFILE=""default""` instructs NIM to pick the best-fit profile based on hardware and backend priorities.
+3.  **Explicit Selection:** You can force the use of a specific profile by providing its 64-character ID or its descriptive name (e.g., `vllm-bf16-tp1-pp1`) via the `NIM_MODEL_PROFILE` environment variable.
 
-### Troubleshooting Steps
-*   **Check NIM Advisory Warnings:** NIM often logs a warning during startup if the estimated VRAM usage exceeds available memory. It will often suggest a reduced `--max-model-len` that would allow the model to fit.
-*   **Estimate Weight Memory:** Use the following formula to verify if your weights fit:
-    `weight_memory_per_gpu = total_parameters * bytes_per_parameter / TP`
-    *(e.g., FP16 = 2 bytes/param, FP8 = 1 byte/param)*
-*   **Consult the Support Matrix:** Ensure the model profile and GPU combination you are using are officially supported for your version of NIM. Some large models or specific configurations require specific hardware or memory settings (e.g., adjusting `NIM_KVCACHE_PERCENT` for specific LoRA combinations).",True,1.0
-10,docs,What is a NIM model profile?,"A NIM model profile represents a specific configuration or ""version"" of a model, optimized for deployment within the NIM environment. It typically defines how a model is executed, including parameters like tensor parallelism (TP), pipeline parallelism (PP), and support for specific features (such as LoRA).
+### How to See Available Profiles:
+Within a running NIM container, you can use the `list-model-profiles` command to view all available profile IDs and their associated descriptions for that specific image.",True,1.0
+11,compound,"Which models need an H100, and what deployment steps does NIM require for them?","The following models require an H100 GPU:
 
-Key aspects of a NIM model profile include:
+*   **Llama 3 70B** (requires 80GB VRAM)
+*   **Nemotron 3 Ultra 550B** (requires 320GB VRAM)
+*   **Llama 3.1 405B** (requires 640GB VRAM)
 
-*   **Identifiers:** Profiles are referenced by unique hashes (e.g., `c214460d2ad7a379660126062912d2aeecaa74a3ce14ab9966cd135de49a73f2`).
-*   **Performance Configurations:** A single model may have multiple profiles to accommodate different hardware resources. For example, you might see different profiles for `tp1` (tensor parallelism 1) versus `tp2` or `tp8`, depending on the memory requirements and the number of GPUs being used.
-*   **Deployment Control:** You can explicitly select a profile using the `NIM_MODEL_PROFILE` environment variable when starting a NIM container. This ensures the model runs with the intended configuration.
-*   **Discovery:** You can list available profiles for a given model (e.g., from Hugging Face) using the `list-model-profiles` command within the NIM container to see which are compatible with your system's hardware.
-*   **Caching & Storage:** Model profiles are downloaded and stored in the NIM cache (`/opt/nim/.cache`). You can download specific profiles to the cache for later use, which is particularly useful for air-gapped deployments.",True,1.0
-11,compound,"Which models need an H100, and what deployment steps does NIM require for them?","The following models specifically require NVIDIA H100 GPUs:
+### Deployment Steps
+The deployment process depends on your infrastructure environment. Common deployment methods include using the **NVIDIA NIM Operator** (on Kubernetes/OpenShift) or direct container deployment.
 
-*   **Llama 3 70B:** Requires 80GB VRAM and FP16/FP8 precision.
-*   **Nemotron 3 Ultra 550B:** Requires 320GB VRAM and FP8 precision.
-*   **Llama 3.1 405B:** Requires 640GB VRAM and FP8 precision.
+#### General Workflow for Kubernetes/OpenShift:
+1.  **Prerequisites**: Ensure you have a cluster with the NVIDIA GPU Operator, a persistent storage provisioner, and an NGC API key for authentication.
+2.  **Namespace**: Create a dedicated namespace for your NIM deployment.
+3.  **Secrets**: Configure secrets to allow the cluster to pull NIM container images from the NVIDIA NGC registry.
+4.  **Configuration**:
+    *   **Model-Specific NIMs**: Define a `values.yaml` file specifying the image repository and the target model name.
+    *   **Model-Free NIMs**: Use environment variables to set the model path (e.g., `hf://...`), served model name, and performance constraints.
+5.  **Deployment**: Use Helm to install the NIM chart or define custom resources (e.g., `NIMService` and `NIMCache`) for the NIM Operator to manage.
+6.  **Verification**: 
+    *   Check pod status to ensure the container is running.
+    *   Use the health endpoints (e.g., `/v1/health/ready`) to confirm the service is ready for traffic.
+    *   Query `/v1/models` to verify the model name and use it for chat completion requests.
 
-### NIM Deployment Steps
-NIM deployment generally follows these steps, though specific implementations vary based on the environment (e.g., Kubernetes/Helm, KServe, OpenShift, or Run:ai).
+For detailed steps on specific environments like Azure Machine Learning or OpenShift, please refer to the official [NVIDIA NIM documentation](https://docs.nvidia.com/nim/).",True,1.0
+12,compound,"What GPU does Llama 3 70B need, and how do I deploy it with Docker?","To deploy Llama 3 70B using NVIDIA NIM, you must ensure your hardware meets the specific requirements and your environment is configured for containerized deployment.
 
-#### 1. Prerequisites & Credentials
-*   **API Key:** You must have an NGC API key to authenticate and pull container images.
-*   **Secrets:** Create Kubernetes secrets in your target namespace for the NGC registry (`ngc-secret`) and your NGC API key (`ngc-api`). If using gated Hugging Face models, a separate secret for your `HF_TOKEN` is also required.
+### Hardware Requirements
+Llama 3 70B requires:
+*   **GPU:** NVIDIA H100
+*   **VRAM:** 80GB
+*   **Precision:** FP16 or FP8
 
-#### 2. Environment Preparation
-*   **GPU Operator:** Ensure the NVIDIA GPU Operator is installed on your cluster.
-*   **Model Cache (Optional):** It is recommended to create a Persistent Volume Claim (PVC) to cache model artifacts. This avoids re-downloading models into ephemeral storage every time a pod restarts.
+### Deployment Steps
+To deploy the NIM container using Docker, follow these high-level steps:
 
-#### 3. Deployment
-Depending on your platform, choose one of the following methods:
+1.  **Configure Environment:**
+    *   Ensure you are using a supported Linux distribution (Ubuntu 22.04+ recommended).
+    *   Install the latest **NVIDIA GPU drivers** (580+).
+    *   Install **Docker** (24.0+) and the **NVIDIA Container Toolkit** (1.14+) to allow containers to access the host GPU.
 
-*   **Helm:**
-    1.  Fetch the NIM LLM Helm chart from NGC.
-    2.  Create a custom `values.yaml` file that specifies your model, image, and resource requirements.
-    3.  Run `helm install` to deploy the chart to your namespace.
-*   **KServe:**
-    1.  Define a `ClusterServingRuntime` and `InferenceService` manifest.
-    2.  Reference the model-specific NIM container image and mount the cache PVC within the pod specification.
-    3.  Apply the manifest using `kubectl apply`.
-*   **Run:ai:**
-    1.  Create an inference workload in the Run:ai UI.
-    2.  Select ""NVIDIA NIM"" as the type.
-    3.  Configure the required GPU count, credentials, and image settings through the UI.
+2.  **Prepare Access:**
+    *   You may need to authenticate with the NVIDIA NGC container registry. Depending on the specific model release, you may need to generate a Personal API Key from the [NGC setup page](https://org.ngc.nvidia.com/setup/api-keys).
 
-#### 4. Verification
-*   **Service Endpoint:** Retrieve the external IP/service name for your deployment.
-*   **Health Check:** Verify readiness by curling the health endpoint:
-    `curl -s ""http://<NIM_EXTERNAL_IP>:8000/v1/health/ready""`
-*   **Inference Request:** Test the model by sending a standard chat completion request to the `/v1/chat/completions` endpoint.",True,1.0
-12,compound,"What GPU does Llama 3 70B need, and how do I deploy it with Docker?","Llama 3 70B requires an **H100 GPU** with at least **80GB of VRAM**.
+3.  **Run the NIM Container:**
+    You can use a command similar to the following to launch the NIM container. Replace placeholders with your specific configuration details:
 
-### Deploying with Docker
-
-To deploy a NIM LLM container using Docker, follow these general steps:
-
-1.  **Prerequisites**: Ensure you have the NVIDIA Container Toolkit installed, which allows Docker to access your GPU.
-2.  **Authentication**: If required (for private/gated models), authenticate with the NVIDIA Container Registry:
     ```bash
-    echo ""$NGC_API_KEY"" | docker login nvcr.io --username '$oauthtoken' --password-stdin
+    export NIM_LLM_IMAGE=nvcr.io/nim/meta/llama-3-70b-instruct:latest
+    export LOCAL_NIM_CACHE=~/.cache/nim
+    mkdir -p ""$LOCAL_NIM_CACHE""
+
+    docker run --gpus=all --shm-size=16GB \
+      -e NGC_API_KEY=$NGC_API_KEY \
+      -v ""$LOCAL_NIM_CACHE:/opt/nim/.cache"" \
+      -p 8000:8000 \
+      ${NIM_LLM_IMAGE}
     ```
-3.  **Pull the Image**: Pull the specific NIM container image for the model from the NGC registry.
-4.  **Run the Container**: Use the `docker run` command, ensuring you include the `--gpus all` flag to provide the container access to your GPU.
 
-For example, a typical execution command looks like this:
-```bash
-docker run -it --rm --gpus all \
-    -p 8000:8000 \
-    -e NGC_API_KEY=$NGC_API_KEY \
-    -v ""$LOCAL_NIM_CACHE"":/opt/nim/.cache \
-    <NIM_LLM_MODEL_SPECIFIC_IMAGE>
-```
+*Note: The exact image tag and container arguments can vary based on the model version. Always check the [NIM Support Matrix](https://docs.nvidia.com/nim/large-language-models/2.1.7/reference/support-matrix) to verify the correct image path and any model-specific requirements.*",True,0.8
+13,compound,"Which models use FP8 precision, and what does that mean for deployment?","FP8 (8-bit floating point) is a precision format designed to reduce the memory footprint of large language models (LLMs) and accelerate inference performance on supported NVIDIA hardware.
 
-**Note:** The exact image tag and configuration will depend on the specific NIM version you are using. You should verify the model ID and version in the [NVIDIA NIM Support Matrix](https://docs.nvidia.com/nim/reference/support-matrix.html) to ensure you are pulling the correct image for Llama 3 70B.",True,1.0
-13,compound,"Which models use FP8 precision, and what does that mean for deployment?","NVIDIA NIM models support various precision formats to balance performance, memory usage, and accuracy. While your search did not return a specific list of *all* models using FP8, here is how FP8 precision functions and its implications for deployment:
+### What FP8 Means for Deployment
+1.  **Reduced Memory Footprint:** By using 8-bit weights instead of 16-bit (FP16/BF16), FP8 significantly reduces the VRAM required to load the model. This allows for deploying larger models on fewer GPUs or fitting more concurrent requests in the KV cache.
+2.  **Increased Throughput/Lower Latency:** FP8 calculations are generally faster on hardware that supports it natively, leading to higher inference throughput and reduced latency compared to higher-precision formats like FP16.
+3.  **Hardware Requirements:** FP8 support is architecture-dependent. It is specifically optimized for modern NVIDIA architectures, such as **Hopper (H100, H200)** and **Blackwell (B200, GB200)**.
+4.  **Configuration:** When deploying NIMs, you typically select a specific ""recipe"" or profile that corresponds to FP8 precision. Because FP8 requires specific model checkpoints, you must ensure you are pulling the appropriate container or specifying the correct model path (e.g., using a model variant specifically trained or quantized for FP8).
 
-### What is FP8 Precision?
-FP8 (8-bit floating-point) is a low-precision data format that reduces the memory footprint and increases computation speed of AI models compared to higher-precision formats like FP16 or BF16. 
-*   **Performance:** By using smaller data types, hardware (specifically NVIDIA Tensor Cores on architectures like Hopper) can process more operations per clock cycle, leading to higher throughput.
-*   **Memory Efficiency:** FP8 uses significantly less memory than standard precision formats, which allows for either deploying larger models on the same hardware or fitting models onto GPUs with less VRAM.
+### Models Supported with FP8
+Based on the current NVIDIA NIM catalog, the following models are supported with FP8 precision:
 
-### What This Means for Deployment
-When deploying NIMs that support FP8, you should keep the following in mind:
+*   **Llama 3 70B:** Validated for H100 with FP8 precision.
+*   **Nemotron 3 Ultra 550B:** Validated for H100 with FP8 precision.
+*   **Llama 3.1 405B:** Validated for H100 with FP8 precision.
+*   **Mistral Large 4:** Validated for B200 and GB200 with FP8.
+*   **Qwen3.8-2.4T-A95B:** Validated for B200, B300, GB200, and GB300 using FP8 profiles.
+*   **Qwen3.8-Flash-Next:** Validated for B200, B300, GB200, GB300, H100, and H200 series GPUs with FP8.
+*   **Mistral-Medium-3.5-128B:** Validated for H200 with FP8.
 
-1.  **Hardware Requirements:** FP8 optimizations are typically hardware-dependent. They are generally supported on newer architectures, such as the **NVIDIA Hopper (e.g., H100, H200)** and **Blackwell** series. Before deploying, verify that your GPU architecture supports the specific kernels required for FP8.
-2.  **Profile Selection:** NIMs provide multiple ""profiles"" (configurations). When deploying, you must choose a profile that matches your hardware and the desired precision. Use tools like `list-model-profiles` to see the available options for your specific NIM container, which will detail the required VRAM, GPU count, and architecture for a given precision.
-3.  **Performance Trade-offs:** While FP8 generally offers superior performance and lower memory usage, it is designed to maintain high accuracy for inference. NVIDIA validates these configurations to ensure that the precision reduction does not negatively impact the model's output quality.
-4.  **Configuration:** You generally do not need to manually quantize the models yourself. NIMs are pre-packaged with these optimized configurations. Your primary task during deployment is to ensure your infrastructure matches the requirements listed in the model's profile metadata.
+*Note: Deployment requirements, such as the number of GPUs and specific recipe files, vary by model and hardware configuration. Always refer to the specific documentation and `list-model-profiles` command within your NIM container for the exact requirements of your target hardware.*",True,0.5
+14,compound,"What are the VRAM requirements for the largest model in the catalog, and what's the recommended deployment method for it?","The largest model in the catalog is the **Llama 3.1 405B**, which requires **640GB of VRAM**.
 
-**How to check specific requirements:**
-To find exact supported precisions for a model you are interested in:
-*   You can use the `list-model-profiles` command (provided within the NIM environment) to query the requirements for the specific model image you are using. This will provide the authoritative list of supported precisions (e.g., FP8, BF16, W4A16, NVFP4) and the corresponding hardware requirements for your specific deployment.",True,0.5
-14,compound,"What are the VRAM requirements for the largest model in the catalog, and what's the recommended deployment method for it?","The largest model in the catalog is the **Llama 3.1 405B**.
+### Recommended Deployment Method
+For large models like the Llama 3.1 405B, **Multi-Node Deployment** is the recommended method.
 
-### VRAM Requirements
-*   **VRAM:** 640 GB
-*   **Required GPU:** H100
-*   **Precision:** FP8
+*   **Automation:** Using the **NIM Operator** is the recommended approach for managing these complex deployments. The operator automates the generation of leader and worker pod specifications, Ray startup commands, persistent volume claims (PVCs), and networking.
+*   **Infrastructure:** Multi-node deployment requires high-bandwidth, low-latency interconnects (such as InfiniBand with RDMA) to maintain acceptable performance across the nodes.
+*   **Persistence:** For multi-node setups, shared storage is strongly recommended to ensure model assets are efficiently accessible across all nodes without redundant downloads.
 
-### Deployment Method
-The recommended deployment method for this model is **Model-Specific deployment**. 
-
-NIM supports various deployment environments (such as local Docker, Kubernetes/Helm, or Amazon SageMaker) and offers flexible model storage options (including local filesystem storage, remote registries like NGC or Hugging Face, and object storage like S3). 
-
-For a large-scale model like the 405B, you would typically use a model-specific container image configured with the necessary environment variables to manage the high VRAM demands and resource requirements. You can manage the configuration via the `NIM_MODEL_PROFILE` environment variable or backend CLI arguments to optimize tensor parallelism (TP) and pipeline parallelism (PP) to fit the model across multiple GPUs.",True,1.0
-15,compound,"Is there a model that doesn't need an H100, and what's the simplest way to deploy it?","Yes, there are models that do not require an H100. For example, **Mistral 7B** and **Gemma 7B** can be deployed using an **A10G GPU** with 16GB of VRAM.
+For detailed configuration examples, such as deploying the Llama 3.1 405B across two nodes with specific tensor and pipeline parallelism, refer to the [NIM Multi-Node Deployment documentation](https://docs.nvidia.com/nim/large-language-models/2.1.7/deployment/multi-node-deployment).",True,1.0
+15,compound,"Is there a model that doesn't need an H100, and what's the simplest way to deploy it?","Yes, you can use models like **Mistral 7B** or **Gemma 7B**, which require an **A10G** GPU (with 16GB of VRAM) rather than an H100.
 
 ### Simplest Way to Deploy
-The simplest way to get started with NIM depends on your environment:
+The simplest way to deploy a NIM is to use a Docker container. For models that don't require specific optimizations, you can use a **model-free NIM** container. 
 
-1.  **For Exploration:**
-    The easiest way to get a feel for the API and model capabilities without any local hardware setup is to try a NIM API hosted at [build.nvidia.com](https://build.nvidia.com).
+The process typically involves these steps:
 
-2.  **For Local/Cloud Deployment:**
-    If you are deploying on your own infrastructure (such as a cloud instance or a local server), the standard approach is using the **NIM container**.
-    *   **Prerequisites:** Ensure you have the necessary GPU drivers, Docker, and an NVIDIA NGC API key.
-    *   **Quickstart:** You can pull the NIM container from the NGC registry and run it using standard Docker commands. Refer to the **""Quickstart""** section in the NIM documentation for the specific `docker run` command pattern, which involves mapping your local cache directory and providing your NGC API key as an environment variable to handle model downloads.
+1.  **Prepare your environment:** Ensure you have the necessary NVIDIA container toolkit installed and a valid NGC API key if needed.
+2.  **Define your model path:** You can point the container to a model hosted on Hugging Face or in local storage.
+3.  **Run the container:** Use a `docker run` command to pull the appropriate NIM image and mount your cache.
 
-3.  **For Kubernetes Environments:**
-    If you are operating within Kubernetes, the **NVIDIA NIM Operator** is the recommended tool as it automates the lifecycle management, including persistent model caching and health monitoring, which significantly simplifies production-grade deployments.",True,1.0
+**Example Command:**
+```bash
+docker run --gpus=all \
+  -v ""$LOCAL_NIM_CACHE:/opt/nim/.cache"" \
+  -e HF_TOKEN=<your-hf-token> \
+  -e NIM_MODEL_PATH=hf://meta-llama/Llama-3.2-1B \
+  -p 8000:8000 \
+  ${NIM_LLM_IMAGE}
+```
+
+*   **`$LOCAL_NIM_CACHE`**: A local directory on your machine used to cache model weights so they don't need to be re-downloaded.
+*   **`NIM_MODEL_PATH`**: Specifies the location of the model (e.g., from Hugging Face).
+*   **`-p 8000:8000`**: Maps the NIM service port to your local machine.
+
+For more complex or automated deployments, you can use the **NIM Operator** if you are working within a Kubernetes environment. Always check the official [NIM Support Matrix](https://docs.nvidia.com/nim/large-language-models/latest/reference/support-matrix.html) to confirm the specific requirements and tags for the exact model version you wish to run.",True,1.0

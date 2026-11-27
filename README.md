@@ -2,7 +2,7 @@
 
 Omni answers questions about deploying NVIDIA NIM by combining two kinds of data in one agent: **unstructured documentation** (retrieval-augmented generation over the official NIM docs) and **structured data** (a SQL table of supported models, GPUs, VRAM and precision). A custom ReAct loop lets the LLM decide which tool to call, call both when needed, and ground its answer in what the tools return.
 
-> **Status (Nov 2026): work in progress, runs locally.** Not deployed yet. A coverage audit of the knowledge base is under way; see [Known issues](#known-issues-and-in-progress).
+> **Status (Nov 2026): work in progress, runs locally.** Not deployed yet. The knowledge base was audited against the live docs and rebuilt in Nov 2026; see [Knowledge-base audit](#knowledge-base-audit-nov-2026).
 
 **Example question:** *"Which models need an H100, and what deployment steps does NIM require for them?"*
 The agent queries the model catalog for H100 models, searches the docs for deployment steps, and returns one answer with its sources and the reasoning steps it took.
@@ -31,8 +31,8 @@ Postgres + pgvector (Docker)
 ## How it works
 
 **Data pipeline**
-1. `ingest.py` scrapes the NIM LLM docs asynchronously (aiohttp + BeautifulSoup).
-2. `chunk.py` splits each page into ~400-word chunks with overlap, keeping title and URL as metadata.
+1. `ingest.py` reads the docs' official page index (`llms.txt`) and downloads the Markdown copy of every page asynchronously (aiohttp). Markdown keeps tables and code blocks intact.
+2. `chunk.py` splits each page into chunks of about 400 words with overlap, cutting only at line breaks so code blocks and table rows stay readable, and keeps title and URL as metadata.
 3. `embed.py` embeds chunks with `all-MiniLM-L6-v2` (384 dimensions, runs locally) and stores them in pgvector.
 4. `clean_catalog.py` / `load_catalog.py` clean a hand-built CSV of 8 NIM-supported models with Pandas and load it into a Postgres table (`model_name`, `required_gpu`, `min_vram_gb`, `supported_precision`, `deployment_type`).
 
@@ -42,20 +42,26 @@ Postgres + pgvector (Docker)
 
 ## Evaluation
 
-15 questions across three types: 5 catalog-only, 5 docs-only, 5 compound (need both tools). Run with `src/evaluate.py`.
+15 questions across three types: 5 catalog-only, 5 docs-only, 5 compound (need both tools). Run with `src/evaluate.py`. Results below are from the rebuilt knowledge base (62 pages, 373 chunks), Nov 26, 2026.
 
 | Metric | Result |
 |---|---|
 | Agent completion rate | 15/15 (100%) |
-| Average faithfulness | 0.93 (13 answers scored 1.0, 2 scored 0.5) |
+| Average faithfulness | 0.89 (catalog 0.80, docs 1.00, compound 0.86) |
 
 Faithfulness is scored by a Gemini judge that checks whether each answer is supported by the retrieved context. I used a small custom judge because RAGAS (0.4.3 and 0.3.9) failed to import with my dependency versions.
 
-**Limitations, stated plainly:**
-- Faithfulness only. I do not yet measure retrieval precision/recall or answer correctness against a gold answer.
-- The judge is Gemini scoring Gemini, which can be lenient.
+The previous run, on the older 51-page knowledge base, scored 0.93. With 15 questions that gap is less than one question's worth of score, so I do not read it as a real change in either direction.
+
+**What reading the answers showed (more useful than the average):**
+- **The judge is noisy.** "How much VRAM does Llama 3 70B need?" got 0.5 although every fact in the answer is in the retrieved catalog row.
+- **Faithful is not the same as correct.** Asked for the difference between "NIM Day 0" and "NIM Certified", the agent answered about NIM vs NIM Certified and scored 1.0, although "Day 0" appears nowhere in the retrieved text. It should have said the docs do not cover that term.
+- **A grounded answer can miss the question.** "How many GPUs does Llama 3.1 405B require?" returns VRAM and GPU type, because the catalog has no GPU-count column.
+
+**Limitations:**
+- Faithfulness only. I do not yet measure answer correctness against gold answers, or retrieval precision/recall.
+- The judge is Gemini scoring Gemini, and it is not consistent run to run.
 - 15 questions is a small set.
-- These scores were measured before the knowledge-base audit below. I am re-running them after the fix and will report the new numbers.
 
 ## What went wrong and what I fixed
 
@@ -64,15 +70,26 @@ Faithfulness is scored by a Gemini judge that checks whether each answer is supp
 - **Upstream instability.** Gemini returned 503s, request timeouts and a model deprecation (twice). I added a 45-second timeout, automatic retries (after a pause) in the evaluation runner, a reusable `diagnose.py` that tests Postgres, embeddings and Gemini independently, and migrated models (now `gemini-3.1-flash-lite`).
 - **Evaluation bug.** An earlier run saved error messages as if they were answers, which corrupted the scores. I changed the runner to score only successful answers and to report completion rate separately.
 
-## Known issues and in progress
+## Knowledge-base audit (Nov 2026)
 
-- **Knowledge-base coverage.** The live NIM docs index lists 59 pages; Omni has 51. Missing: the docs overview page, the Get Started "advanced" pages (including three new model guides), the request-timeouts troubleshooting page, the multimodal input page, and the benchmarking page (its URL moved). Fix: read the page list from the docs' own index instead of the sidebar.
-- **Possible stale rows.** `embed.py` inserts and updates but never deletes, so pages removed from the docs could still sit in the vector table. I am checking and will rebuild the table from scratch.
-- **Catalog and eval questions that depend on removed content.** The "Nemotron 3 Ultra 550B / Day 0" row and two eval questions refer to content that no longer appears in the current docs; I am reviewing them.
-- **Chunker flattens structure.** Code blocks and tables lose their line breaks when chunked, which hurts the support-matrix page most.
+I wrote `src/audit_ingest.py` to check whether Omni holds everything in the docs. It compares the saved pages with the docs' own Markdown copy of each page, then checks the chunks and the database.
+
+| | Before | After |
+|---|---|---|
+| Pages | 51 saved, covering 50 of the 62 pages in the live index (12 missing; 1 saved page since removed upstream) | 62 of 62 |
+| Pages with under 90% of the live page's words | 47 of 48 compared | re-run `audit_ingest.py` to confirm |
+| Chunks | 211 | 373 |
+| Database vs chunk file | match, no stale rows | match, no stale rows |
+
+The "before" gap has two causes that this check cannot separate: the docs had changed since my August scrape (a new version and site format), and the first scraper parsed HTML and flattened tables and code. The fix covers both: ingestion now reads the official page index and downloads the Markdown copies, and the vector table was rebuilt from scratch. The audit is a word-overlap heuristic, not proof; it does not check images.
+
+## Known issues
+
+- **Catalog is small and hand-built** (8 models), is not yet cross-checked against the official support matrix, and has no GPU-count column. One row uses a "Day 0" deployment type that the current docs do not mention; it is under review, along with the eval question that uses the term.
+- **No refusal behavior yet.** When the docs do not cover a term, the agent should say so instead of answering a nearby question.
 - **Hybrid merge is simple.** Cosine similarity and full-text rank are on different scales and are sorted together; reciprocal rank fusion would be more principled.
-- **Catalog is small and hand-built** (8 models) and has not yet been cross-checked against the official support matrix.
-- `requirements.txt` needs cleanup (a typo, unused packages, missing ones). Use the install line below for now.
+- **Chunking is by line and word count,** not by heading. Very long single lines (wide table rows) can exceed the target size.
+- **Upstream flakiness.** The Gemini free tier times out at busy hours; the evaluation retries.
 
 ## Run locally
 
@@ -81,8 +98,7 @@ Requires Python 3.12, Docker and a Gemini API key.
 ```bash
 git clone git@github.com:Rahulkulkarni2002/OMNI.git && cd OMNI
 python -m venv venv && source venv/bin/activate
-pip install aiohttp certifi beautifulsoup4 pandas python-dotenv sentence-transformers \
-            psycopg2-binary fastapi uvicorn google-genai streamlit requests
+pip install -r requirements.txt
 
 docker compose up -d        # pgvector/pgvector:pg16 as container "omni_db"
 ```
@@ -99,6 +115,7 @@ Build the data, then start the app (scripts use relative paths, so run them from
 ```bash
 cd src
 python ingest.py && python chunk.py && python embed.py
+python audit_ingest.py --db  # optional: verify pages, content and database against the live docs
 python load_catalog.py
 python diagnose.py          # checks Postgres, embeddings and Gemini
 python main.py              # terminal 1: API on :8000
@@ -113,16 +130,16 @@ Omni follows an 8-week build plan. Status as of Nov 2026, including where I deli
 
 | Week | Topic | Status | What changed from the plan |
 |---|---|---|---|
-| 1 | Data engineering (scrape, clean, chunk) | Done, being re-run | Source is HTML docs, not PDFs. Page discovery is being switched from the sidebar to the docs' own page index to fix missing pages. |
-| 2 | Database and vector layer | Done | pgvector inside Postgres in Docker; 211 chunks in the current local snapshot. A rebuild is pending the audit. |
-| 3 | FastAPI backend and LLM | Done | Uses Gemini (free tier) instead of Claude. Single provider so far; multi-provider support is later. |
+| 1 | Data engineering (scrape, clean, chunk) | Done, rebuilt Nov 2026 | Source is HTML docs, not PDFs. After an audit, ingestion now uses the docs' official page index and Markdown copies. |
+| 2 | Database and vector layer | Done | pgvector inside Postgres in Docker; 373 chunks from 62 pages, verified against the source. |
+| 3 | FastAPI backend and LLM | Partial | Uses Gemini (free tier) instead of Claude. Not done: one interface for several providers and local models; strict JSON output. |
 | 4 | Hybrid RAG | Done | Semantic (pgvector) plus keyword (Postgres full-text), simple score merge. |
 | 5 | Tool calling and ReAct | Done | Explicit step-by-step loop with automatic function calling disabled. Found and fixed a routing bug. |
 | 6 | Frontend | Partial | Streamlit chat with reasoning steps and sources. No file upload and no Plotly charts yet. |
-| 7 | Evaluation | Done, being re-run | Custom Gemini-as-judge faithfulness (RAGAS would not install cleanly). 15 questions, 15/15 completion, 0.93 faithfulness; re-measuring after the knowledge-base fix. |
+| 7 | Evaluation | Partial | Custom Gemini-as-judge faithfulness (RAGAS would not install cleanly): 15/15 completion, 0.89 faithfulness on the rebuilt knowledge base. Not done: saving trajectories as a dataset, fine-tuning (SFT). |
 | 8 | Deployment | Not started | Next: hosted Postgres with pgvector, Streamlit Community Cloud, Dockerfiles, Docker Compose for the full stack, CI. |
 
-**Next steps, in order:** knowledge-base audit and rebuild, re-run evaluation, then deployment.
+**Next steps, in order:** review the catalog against the support matrix, add gold-answer correctness checks to the evaluation, then deployment.
 
 **Later, optional:** MCP server for the tools, charts, file upload, multiple LLM providers (including a local Ollama model), retrieval-quality metrics, and a larger evaluation set.
 
