@@ -2,7 +2,7 @@
 
 Omni answers questions about deploying NVIDIA NIM by combining two kinds of data in one agent: **unstructured documentation** (retrieval-augmented generation over the official NIM docs) and **structured data** (a SQL table of supported models, GPUs, VRAM and precision). A custom ReAct loop lets the LLM decide which tool to call, call both when needed, and ground its answer in what the tools return.
 
-> **Status (Nov 2026): work in progress, runs locally.** Not deployed yet. The knowledge base was audited against the live docs and rebuilt in Nov 2026; see [Knowledge-base audit](#knowledge-base-audit-nov-2026).
+> **Status (Nov 2026): in progress, runs locally.** Built with Claude Code as a coding assistant. Not deployed yet. The knowledge base was audited against the live docs and rebuilt in Nov 2026; see [Knowledge-base audit](#knowledge-base-audit-nov-2026).
 
 **Example question:** *"Which models need an H100, and what deployment steps does NIM require for them?"*
 The agent queries the model catalog for H100 models, searches the docs for deployment steps, and returns one answer with its sources and the reasoning steps it took.
@@ -42,26 +42,31 @@ Postgres + pgvector (Docker)
 
 ## Evaluation
 
-15 questions across three types: 5 catalog-only, 5 docs-only, 5 compound (need both tools). Run with `src/evaluate.py`. Results below are from the rebuilt knowledge base (62 pages, 373 chunks), Nov 26, 2026.
+15 questions across three types: 5 catalog-only, 5 docs-only, 5 compound (need both tools). Run with `src/evaluate.py`.
 
-| Metric | Result |
-|---|---|
-| Agent completion rate | 15/15 (100%) |
-| Average faithfulness | 0.89 (catalog 0.80, docs 1.00, compound 0.86) |
+**Metric: faithfulness, scored claim by claim.** A Gemini judge lists every factual claim in an answer and marks each one supported or not by the text the agent retrieved; the score is supported claims divided by all claims (the method RAGAS uses; RAGAS itself failed to import with my dependency versions). The judge runs at temperature 0 and prints each unsupported claim, so every lost point can be traced to a sentence.
 
-Faithfulness is scored by a Gemini judge that checks whether each answer is supported by the retrieved context. I used a small custom judge because RAGAS (0.4.3 and 0.3.9) failed to import with my dependency versions.
+| Run | Knowledge base | Agent prompt | Judge | Completed | Faithfulness |
+|---|---|---|---|---|---|
+| Aug 2026 | 51 pages, 211 chunks | original | single score | 15/15 | 0.93 |
+| Nov 26, 2026 | 62 pages, 373 chunks | original | single score | 15/15 | 0.89 |
+| same answers, re-scored | 62 pages, 373 chunks | original | claim by claim | 15/15 | 0.92 |
+| Nov 26, 2026 (current) | 62 pages, 373 chunks | with grounding rules | claim by claim | 15/15 (3 needed a retry after Gemini 503s) | 1.00 on the 14 answers scored; the judge call for one question timed out |
 
-The previous run, on the older 51-page knowledge base, scored 0.93. With 15 questions that gap is less than one question's worth of score, so I do not read it as a real change in either direction.
+How to read this:
+- The first two rows differ by less than one question's worth of score; with 15 questions that is not a real change.
+- The claim-by-claim judge showed where points were lost: the agent was adding general knowledge that the tools had not returned (for example, explaining what FP8 means). I added grounding rules to the system prompt (state only what the tools returned; say so when the docs do not cover something), and those unsupported claims disappeared.
+- **1.00 does not mean the agent is always right.** It means that, on these questions, it did not state things its sources do not support.
 
-**What reading the answers showed (more useful than the average):**
-- **The judge is noisy.** "How much VRAM does Llama 3 70B need?" got 0.5 although every fact in the answer is in the retrieved catalog row.
-- **Faithful is not the same as correct.** Asked for the difference between "NIM Day 0" and "NIM Certified", the agent answered about NIM vs NIM Certified and scored 1.0, although "Day 0" appears nowhere in the retrieved text. It should have said the docs do not cover that term.
-- **A grounded answer can miss the question.** "How many GPUs does Llama 3.1 405B require?" returns VRAM and GPU type, because the catalog has no GPU-count column.
+**What faithfulness misses (found by reading the answers):**
+- Asked for the difference between "NIM Day 0" and "NIM Certified", the agent describes NIM vs NIM Certified without saying that "Day 0" is not in the docs. Every sentence is supported, so it scores 1.0.
+- "How many GPUs does Llama 3.1 405B require?" returns VRAM and GPU type; the catalog has no GPU-count column, and the agent does not say so.
+- One compound question was answered from the catalog alone, without searching the docs.
 
 **Limitations:**
-- Faithfulness only. I do not yet measure answer correctness against gold answers, or retrieval precision/recall.
-- The judge is Gemini scoring Gemini, and it is not consistent run to run.
-- 15 questions is a small set.
+- Faithfulness only. Answer correctness against expected answers, and retrieval precision/recall, are not measured yet; they are the next additions.
+- The judge is Gemini scoring Gemini.
+- 15 questions is a small set, and answers vary from run to run.
 
 ## What went wrong and what I fixed
 
@@ -86,7 +91,7 @@ The "before" gap has two causes that this check cannot separate: the docs had ch
 ## Known issues
 
 - **Catalog is small and hand-built** (8 models), is not yet cross-checked against the official support matrix, and has no GPU-count column. One row uses a "Day 0" deployment type that the current docs do not mention; it is under review, along with the eval question that uses the term.
-- **No refusal behavior yet.** When the docs do not cover a term, the agent should say so instead of answering a nearby question.
+- **Refusal is incomplete.** Grounding rules stopped the agent from adding outside knowledge, but it still does not always say when a term in the question is missing from the docs or catalog.
 - **Hybrid merge is simple.** Cosine similarity and full-text rank are on different scales and are sorted together; reciprocal rank fusion would be more principled.
 - **Chunking is by line and word count,** not by heading. Very long single lines (wide table rows) can exceed the target size.
 - **Upstream flakiness.** The Gemini free tier times out at busy hours; the evaluation retries.
@@ -136,7 +141,7 @@ Omni follows an 8-week build plan. Status as of Nov 2026, including where I deli
 | 4 | Hybrid RAG | Done | Semantic (pgvector) plus keyword (Postgres full-text), simple score merge. |
 | 5 | Tool calling and ReAct | Done | Explicit step-by-step loop with automatic function calling disabled. Found and fixed a routing bug. |
 | 6 | Frontend | Partial | Streamlit chat with reasoning steps and sources. No file upload and no Plotly charts yet. |
-| 7 | Evaluation | Partial | Custom Gemini-as-judge faithfulness (RAGAS would not install cleanly): 15/15 completion, 0.89 faithfulness on the rebuilt knowledge base. Not done: saving trajectories as a dataset, fine-tuning (SFT). |
+| 7 | Evaluation | Partial | Custom claim-by-claim faithfulness judge (RAGAS would not install cleanly); 15/15 completion, results in the Evaluation section. Not done: answer-correctness checks, saving trajectories as a dataset, fine-tuning (SFT). |
 | 8 | Deployment | Not started | Next: hosted Postgres with pgvector, Streamlit Community Cloud, Dockerfiles, Docker Compose for the full stack, CI. |
 
 **Next steps, in order:** review the catalog against the support matrix, add gold-answer correctness checks to the evaluation, then deployment.
