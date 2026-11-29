@@ -1,11 +1,11 @@
 import json
 import os
+import sys
 import time
 import csv
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from agent import run_agent
 
 load_dotenv()
 
@@ -27,38 +27,51 @@ def with_retry(fn, *args, attempts=3, delay=8, **kwargs):
     return None, last_error
 
 
-print("Loading test questions...")
-with open("eval_questions.json", "r") as f:
-    questions = json.load(f)
+JUDGE_MODEL = "gemini-3.1-flash-lite"
+RESCORE = "--rescore" in sys.argv  # score the saved answers again, without re-running the agent
 
-print(f"Running {len(questions)} questions through the live agent (with retries)...\n")
-samples_data = []
-for q in questions:
-    print(f"  [{q['id']}] {q['question'][:60]}...")
-    result, error = with_retry(run_agent, q["question"])
-    if result is not None:
-        samples_data.append({
-            "id": q["id"], "category": q["category"], "question": q["question"],
-            "answer": result["answer"], "agent_ok": True,
-            "retrieved_contexts": result["retrieved_contexts"] or ["No context retrieved."],
-        })
-        print(f"      -> OK ({len(result['retrieved_contexts'])} context pieces)")
-    else:
-        samples_data.append({
-            "id": q["id"], "category": q["category"], "question": q["question"],
-            "answer": None, "agent_ok": False, "retrieved_contexts": [],
-        })
-        print(f"      -> FAILED after retries: {error}")
-    time.sleep(3)
+if RESCORE:
+    print("Re-scoring the answers saved in eval_raw_results.json (agent is not run)...")
+    with open("eval_raw_results.json", "r") as f:
+        samples_data = json.load(f)
+else:
+    from agent import run_agent  # imported here so --rescore does not load the embedding model
 
-with open("eval_raw_results.json", "w") as f:
-    json.dump(samples_data, f, indent=2)
+    print("Loading test questions...")
+    with open("eval_questions.json", "r") as f:
+        questions = json.load(f)
 
-print("\nScoring faithfulness with Gemini as judge (successful answers only)...\n")
+    print(f"Running {len(questions)} questions through the live agent (with retries)...\n")
+    samples_data = []
+    for q in questions:
+        print(f"  [{q['id']}] {q['question'][:60]}...")
+        result, error = with_retry(run_agent, q["question"])
+        if result is not None:
+            samples_data.append({
+                "id": q["id"], "category": q["category"], "question": q["question"],
+                "answer": result["answer"], "agent_ok": True,
+                "retrieved_contexts": result["retrieved_contexts"] or ["No context retrieved."],
+            })
+            print(f"      -> OK ({len(result['retrieved_contexts'])} context pieces)")
+        else:
+            samples_data.append({
+                "id": q["id"], "category": q["category"], "question": q["question"],
+                "answer": None, "agent_ok": False, "retrieved_contexts": [],
+            })
+            print(f"      -> FAILED after retries: {error}")
+        time.sleep(3)
+
+    with open("eval_raw_results.json", "w") as f:
+        json.dump(samples_data, f, indent=2)
+
+print("\nScoring faithfulness claim by claim, with Gemini as judge (successful answers only)...\n")
 
 def score_faithfulness(question, answer, contexts):
+    """Claim-by-claim faithfulness (the method RAGAS uses): the judge lists every factual
+    claim in the answer and marks each one supported or not by the retrieved context.
+    Score = supported claims / all claims. Returns (score, list of unsupported claims)."""
     context_text = "\n\n---\n\n".join(contexts)
-    prompt = f"""You are evaluating whether an AI answer is FAITHFUL to its retrieved context (not hallucinated).
+    prompt = f"""You are checking whether an AI answer is supported by its retrieved context.
 
 CONTEXT:
 {context_text}
@@ -66,22 +79,37 @@ CONTEXT:
 QUESTION: {question}
 ANSWER: {answer}
 
-Respond with ONLY a number between 0.0 and 1.0:
-1.0 = fully supported, 0.5 = partially supported, 0.0 = unsupported or contradicts context.
-Respond with ONLY the number."""
-    response = judge_client.models.generate_content(model="gemini-3.1-flash-lite", contents=prompt)
-    return float(response.text.strip())
+Steps:
+1. List every factual claim the ANSWER makes, one short sentence each. Ignore greetings, headings and formatting.
+2. For each claim, decide whether the CONTEXT supports it. A claim is supported only if the CONTEXT states it or it follows directly from the CONTEXT. Rewording is fine. Knowledge from outside the CONTEXT does not count, even if it is true.
+
+Return JSON only, in this shape:
+{{"claims": [{{"claim": "...", "supported": true}}]}}"""
+    response = judge_client.models.generate_content(
+        model=JUDGE_MODEL,
+        contents=prompt,
+        # temperature 0 = the same input gives the same verdict; JSON so it can be parsed
+        config=types.GenerateContentConfig(temperature=0, response_mime_type="application/json"),
+    )
+    claims = json.loads(response.text)["claims"]
+    if not claims:
+        return 1.0, []  # nothing was claimed, so nothing is unsupported
+    unsupported = [c["claim"] for c in claims if not c["supported"]]
+    return round(1 - len(unsupported) / len(claims), 2), unsupported
 
 results = []
 for s in samples_data:
     if not s["agent_ok"]:
         print(f"  Skipping [{s['id']}] -- agent failed, nothing to score.")
-        results.append({**s, "faithfulness": None})
+        results.append({**s, "faithfulness": None, "unsupported_claims": []})
         continue
     print(f"  Scoring [{s['id']}]...")
-    score, error = with_retry(score_faithfulness, s["question"], s["answer"], s["retrieved_contexts"])
+    scored, error = with_retry(score_faithfulness, s["question"], s["answer"], s["retrieved_contexts"])
+    score, unsupported = scored if scored is not None else (None, [])
     print(f"      -> {score if score is not None else f'FAILED: {error}'}")
-    results.append({**s, "faithfulness": score})
+    for claim in unsupported:
+        print(f"         not supported: {claim}")
+    results.append({**s, "faithfulness": score, "unsupported_claims": unsupported})
     time.sleep(3)
 
 print("\n=== RESULTS ===")
@@ -96,8 +124,12 @@ if valid:
     print(f"Faithfulness (successfully scored): {sum(valid)/len(valid):.2f} ({len(valid)} questions)")
 
 with open("eval_results.csv", "w", newline="") as f:
-    writer = csv.DictWriter(f, fieldnames=["id", "category", "question", "answer", "agent_ok", "faithfulness"])
+    writer = csv.DictWriter(f, fieldnames=["id", "category", "question", "answer", "agent_ok", "faithfulness", "unsupported_claims"])
     writer.writeheader()
     for r in results:
-        writer.writerow({k: r.get(k) for k in ["id", "category", "question", "answer", "agent_ok", "faithfulness"]})
+        writer.writerow({
+            "id": r["id"], "category": r["category"], "question": r["question"], "answer": r["answer"],
+            "agent_ok": r["agent_ok"], "faithfulness": r["faithfulness"],
+            "unsupported_claims": " | ".join(r["unsupported_claims"]),
+        })
 print("Saved to eval_results.csv")
