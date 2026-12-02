@@ -4,6 +4,8 @@ Omni answers questions about deploying NVIDIA NIM by combining two kinds of data
 
 > **Status (Nov 2026): in progress, runs locally.** Built with Claude Code as a coding assistant. Not deployed yet. The knowledge base was audited against the live docs and rebuilt in Nov 2026; see [Knowledge-base audit](#knowledge-base-audit-nov-2026).
 
+**Evaluation:** 15 test questions, 15/15 completed, faithfulness 1.00, scored claim by claim by an LLM judge. See [Evaluation](#evaluation) for what this does and does not measure.
+
 **Example question:** *"Which models need an H100, and what deployment steps does NIM require for them?"*
 The agent queries the model catalog for H100 models, searches the docs for deployment steps, and returns one answer with its sources and the reasoning steps it took.
 
@@ -51,7 +53,7 @@ Postgres + pgvector (Docker)
 | Aug 2026 | 51 pages, 211 chunks | original | single score | 15/15 | 0.93 |
 | Nov 26, 2026 | 62 pages, 373 chunks | original | single score | 15/15 | 0.89 |
 | same answers, re-scored | 62 pages, 373 chunks | original | claim by claim | 15/15 | 0.92 |
-| Nov 26, 2026 (current) | 62 pages, 373 chunks | with grounding rules | claim by claim | 15/15 (3 needed a retry after Gemini 503s) | 1.00 on the 14 answers scored; the judge call for one question timed out |
+| Nov 26, 2026 (current) | 62 pages, 373 chunks | with grounding rules | claim by claim | 15/15 (3 needed a retry after Gemini 503s) | 1.00 (all 15 scored; the judge call for one question timed out and was re-run on Dec 1) |
 
 How to read this:
 - The first two rows differ by less than one question's worth of score; with 15 questions that is not a real change.
@@ -101,7 +103,7 @@ The "before" gap has two causes that this check cannot separate: the docs had ch
 Requires Python 3.12, Docker and a Gemini API key.
 
 ```bash
-git clone git@github.com:Rahulkulkarni2002/OMNI.git && cd OMNI
+git clone https://github.com/Rahulkulkarni2002/OMNI.git && cd OMNI
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 

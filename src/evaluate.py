@@ -29,6 +29,10 @@ def with_retry(fn, *args, attempts=3, delay=8, **kwargs):
 
 JUDGE_MODEL = "gemini-3.1-flash-lite"
 RESCORE = "--rescore" in sys.argv  # score the saved answers again, without re-running the agent
+# --only N (with --rescore): judge question N only and keep every other saved score as it is
+ONLY = int(sys.argv[sys.argv.index("--only") + 1]) if "--only" in sys.argv else None
+if ONLY is not None and not RESCORE:
+    sys.exit("--only must be used together with --rescore")
 
 if RESCORE:
     print("Re-scoring the answers saved in eval_raw_results.json (agent is not run)...")
@@ -97,8 +101,22 @@ Return JSON only, in this shape:
     unsupported = [c["claim"] for c in claims if not c["supported"]]
     return round(1 - len(unsupported) / len(claims), 2), unsupported
 
+previous = {}
+if ONLY is not None:
+    with open("eval_results.csv", newline="", encoding="utf-8") as f:
+        previous = {int(row["id"]): row for row in csv.DictReader(f)}
+
 results = []
 for s in samples_data:
+    if ONLY is not None and s["id"] != ONLY:
+        # keep the score this question already has
+        prev = previous.get(s["id"], {})
+        results.append({
+            **s,
+            "faithfulness": float(prev["faithfulness"]) if prev.get("faithfulness") else None,
+            "unsupported_claims": [c for c in (prev.get("unsupported_claims") or "").split(" | ") if c],
+        })
+        continue
     if not s["agent_ok"]:
         print(f"  Skipping [{s['id']}] -- agent failed, nothing to score.")
         results.append({**s, "faithfulness": None, "unsupported_claims": []})
