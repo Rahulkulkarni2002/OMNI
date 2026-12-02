@@ -90,7 +90,7 @@ Key aspects of NIM model profiles include:
     *   **Intelligent Default:** Setting `NIM_MODEL_PROFILE=""default""` triggers an intelligent selection process that considers hardware compatibility, backend priority, and LoRA configuration.
     *   **Explicit Selection:** You can select a profile by its 64-character Profile ID or by its descriptive ""friendly name"" (e.g., `vllm-bf16-tp1-pp1`). You can use the `list-model-profiles` command to discover available profiles in your container.
 *   **Usage in Downloads:** Model profiles are used when downloading models from sources like NGC, Hugging Face, or ModelScope (e.g., the `download-to-cache` command requires specifying a `--profile`).
-*   **Configuration:** The profile settings can be overridden by direct container arguments or `NIM_PASSTHROUGH_ARGS`.",True,,
+*   **Configuration:** The profile settings can be overridden by direct container arguments or `NIM_PASSTHROUGH_ARGS`.",True,1.0,
 11,compound,"Which models need an H100, and what deployment steps does NIM require for them?","The following models require an H100 GPU:
 
 *   **Llama 3 70B**: Requires 80GB VRAM, FP16/FP8 precision, and Model-Specific deployment.
