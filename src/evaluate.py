@@ -55,6 +55,7 @@ else:
                 "id": q["id"], "category": q["category"], "question": q["question"],
                 "answer": result["answer"], "agent_ok": True,
                 "retrieved_contexts": result["retrieved_contexts"] or ["No context retrieved."],
+                "reasoning": result["reasoning"],  # which tools were called, with which arguments
             })
             print(f"      -> OK ({len(result['retrieved_contexts'])} context pieces)")
         else:

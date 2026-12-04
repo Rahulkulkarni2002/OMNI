@@ -22,6 +22,8 @@ SYSTEM_INSTRUCTION = (
     "also plan to call search_documentation. Do not skip this tool for model-specific questions. "
     "Use search_documentation for conceptual or how-to questions, including 'what does X mean' questions. "
     "When in doubt, call BOTH tools rather than guessing which one is needed. "
+    "For questions about which models have a property (a GPU, a precision, a GPU count), "
+    "pass that property to query_model_catalog as a filter instead of filtering the rows yourself. "
     # --- grounding: answer only from tool results ---
     "GROUNDING RULES: Every factual statement in your answer must come from the tool results. "
     "Do not add background knowledge, explanations, benefits, recommendations or summaries of your own, "
@@ -76,16 +78,25 @@ def run_agent(question: str, max_turns: int = 5) -> dict:
             return "No relevant documentation found."
         return "\n\n---\n\n".join(f"[{c['title']}]\n{c['text']}" for c in chunks)
 
-    def query_model_catalog(model_name: str = None, required_gpu: str = None) -> str:
+    def query_model_catalog(model_name: str = None, required_gpu: str = None, precision: str = None,
+                            needs_at_least_gpus: int = None, offers_gpu_count: int = None) -> str:
         """Query structured facts about NIM-supported models from NVIDIA's Support Matrix:
         supported precisions, GPU counts (tensor-parallel sizes), LoRA support and verified GPUs.
-        Use this for specific model/GPU facts, not general explanations.
+        Use this for specific model/GPU facts, not general explanations. Combine filters as needed;
+        the database does the filtering, so the result contains only the matching models.
 
         Args:
             model_name: Optional partial model name to filter by (e.g. "Llama 3.3 70B").
-            required_gpu: Optional GPU name to filter by (e.g. "H100"); returns models verified on it.
+            required_gpu: Optional GPU name (e.g. "H100"); returns models verified on that GPU.
+            precision: Optional precision (e.g. "FP8", "BF16", "NVFP4"); returns models that support it.
+            needs_at_least_gpus: Optional number N; returns models whose SMALLEST listed GPU count is N or more
+                (models that cannot run on fewer than N GPUs).
+            offers_gpu_count: Optional number N; returns models that offer a configuration using exactly N GPUs.
         """
-        result = _query_model_catalog(model_name=model_name, required_gpu=required_gpu)
+        result = _query_model_catalog(
+            model_name=model_name, required_gpu=required_gpu, precision=precision,
+            needs_at_least_gpus=needs_at_least_gpus, offers_gpu_count=offers_gpu_count,
+        )
         retrieved_contexts.append(result)
         return result
 
