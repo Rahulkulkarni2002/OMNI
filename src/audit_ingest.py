@@ -74,6 +74,11 @@ def tokens(text):
 
 def clean_markdown(md):
     """Remove Markdown syntax that is not page content, so it does not count as 'missing'."""
+    lines = md.split("\n")
+    for i, line in enumerate(lines):          # skip the site boilerplate above the page title,
+        if line.startswith("# "):             # the same way ingest.py does
+            md = "\n".join(lines[i:])
+            break
     md = re.sub(r"\]\([^)]*\)", "]", md)        # keep link text, drop the link target
     md = re.sub(r"```[a-zA-Z0-9_-]*", " ", md)  # code fence markers
     return md

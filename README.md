@@ -1,13 +1,13 @@
 # Omni — NVIDIA NIM Documentation Assistant
 
-Omni answers questions about deploying NVIDIA NIM by combining two kinds of data in one agent: **unstructured documentation** (retrieval-augmented generation over the official NIM docs) and **structured data** (a SQL table of supported models, GPUs, VRAM and precision). A custom ReAct loop lets the LLM decide which tool to call, call both when needed, and ground its answer in what the tools return.
+Omni answers questions about deploying NVIDIA NIM by combining two kinds of data in one agent: **unstructured documentation** (retrieval-augmented generation over the official NIM docs) and **structured data** (a SQL table of supported models with their precisions, GPU counts and verified GPUs, generated from NVIDIA's Support Matrix). A custom ReAct loop lets the LLM decide which tool to call, call both when needed, and ground its answer in what the tools return.
 
-> **Status (Nov 2026): in progress, runs locally.** Built with Claude Code as a coding assistant. Not deployed yet. The knowledge base was audited against the live docs and rebuilt in Nov 2026; see [Knowledge-base audit](#knowledge-base-audit-nov-2026).
+> **Status (Dec 2026): in progress, runs locally.** Built with Claude Code as a coding assistant. Not deployed yet. The knowledge base was audited against the live docs and rebuilt in Nov 2026, and the model catalog was rebuilt from NVIDIA's Support Matrix in Dec 2026; see [Knowledge-base audit](#knowledge-base-audit-nov-2026) and [What went wrong and what I fixed](#what-went-wrong-and-what-i-fixed).
 
-**Evaluation:** 15 test questions, 15/15 completed, faithfulness 1.00, scored claim by claim by an LLM judge. See [Evaluation](#evaluation) for what this does and does not measure.
+**Evaluation:** 15 test questions, 15/15 completed, faithfulness 0.96, scored claim by claim by an LLM judge. See [Evaluation](#evaluation) for what this does and does not measure.
 
-**Example question:** *"Which models need an H100, and what deployment steps does NIM require for them?"*
-The agent queries the model catalog for H100 models, searches the docs for deployment steps, and returns one answer with its sources and the reasoning steps it took.
+**Example question:** *"Which precisions does Llama 3.1 8B Instruct support, and how do I select a specific model profile?"*
+The agent looks the model up in the catalog, searches the docs for profile selection, and returns one answer with its sources and the reasoning steps it took.
 
 ## Architecture
 
@@ -36,11 +36,11 @@ Postgres + pgvector (Docker)
 1. `ingest.py` reads the docs' official page index (`llms.txt`) and downloads the Markdown copy of every page asynchronously (aiohttp). Markdown keeps tables and code blocks intact.
 2. `chunk.py` splits each page into chunks of about 400 words with overlap, cutting only at line breaks so code blocks and table rows stay readable, and keeps title and URL as metadata.
 3. `embed.py` embeds chunks with `all-MiniLM-L6-v2` (384 dimensions, runs locally) and stores them in pgvector.
-4. `clean_catalog.py` / `load_catalog.py` clean a hand-built CSV of 8 NIM-supported models with Pandas and load it into a Postgres table (`model_name`, `required_gpu`, `min_vram_gb`, `supported_precision`, `deployment_type`).
+4. `build_catalog.py` parses NVIDIA's Support Matrix page (already saved by `ingest.py`) into one row per model: 33 models with their supported precisions, LoRA support, GPU counts offered (tensor-parallel sizes), smallest GPU count listed and verified GPUs. `load_catalog.py` loads that CSV into Postgres. Nothing in the catalog is typed by hand.
 
 **Hybrid retrieval** (`retrieve.py`): semantic search (pgvector cosine distance) plus keyword search (Postgres full-text search), merged, de-duplicated and cut to the top 5. Keyword search catches exact terms such as model and flag names that embeddings can blur.
 
-**Agent** (`agent.py`): automatic function calling is switched off and the loop runs step by step: generate, check for tool calls, run the tools, feed results back, repeat (max 5 turns). Two tools: `search_documentation` and `query_model_catalog`. The system instruction forces the catalog tool for any question that names a model, GPU, VRAM or precision, and says to call both tools when unsure. Each response returns the answer, sources and the list of reasoning steps. The loop is implemented explicitly rather than through the SDK's automatic function calling, so every step can be seen and logged.
+**Agent** (`agent.py`): automatic function calling is switched off and the loop runs step by step: generate, check for tool calls, run the tools, feed results back, repeat (max 5 turns). Two tools: `search_documentation` and `query_model_catalog`. The system instruction forces the catalog tool for any question that names a model, GPU, GPU count, LoRA or precision. Each response returns the answer, sources and the list of reasoning steps. The loop is implemented explicitly rather than through the SDK's automatic function calling, so every step can be seen and logged.
 
 ## Evaluation
 
@@ -48,34 +48,48 @@ Postgres + pgvector (Docker)
 
 **Metric: faithfulness, scored claim by claim.** A Gemini judge lists every factual claim in an answer and marks each one supported or not by the text the agent retrieved; the score is supported claims divided by all claims (the method RAGAS uses; RAGAS itself failed to import with my dependency versions). The judge runs at temperature 0 and prints each unsupported claim, so every lost point can be traced to a sentence.
 
-| Run | Knowledge base | Agent prompt | Judge | Completed | Faithfulness |
-|---|---|---|---|---|---|
-| Aug 2026 | 51 pages, 211 chunks | original | single score | 15/15 | 0.93 |
-| Nov 26, 2026 | 62 pages, 373 chunks | original | single score | 15/15 | 0.89 |
-| same answers, re-scored | 62 pages, 373 chunks | original | claim by claim | 15/15 | 0.92 |
-| Nov 26, 2026 (current) | 62 pages, 373 chunks | with grounding rules | claim by claim | 15/15 (3 needed a retry after Gemini 503s) | 1.00 (all 15 scored; the judge call for one question timed out and was re-run on Dec 1) |
+**Current result (Dec 3, 2026): 15/15 completed, faithfulness 0.96** (catalog 0.98, docs 0.96, compound 0.96), on 62 pages / 353 chunks and the 33-model catalog built from the Support Matrix.
+
+Because the catalog answers are lists of models, I could also check six of them exactly against the catalog data:
+
+| Question | Expected (from the catalog) | Agent's answer |
+|---|---|---|
+| Precisions for Nemotron 3 Ultra 550B | BF16, NVFP4 | correct |
+| Smallest GPU count listed for Nemotron 3 Ultra 550B | 2 | correct |
+| Models verified on A10G | 8 models | all 8, no extras |
+| Models supporting FP8 | 15 models | all 15, no extras |
+| Models verified on L40S | 18 models | all 18, no extras |
+| Models needing at least 8 GPUs | 1 model | **wrong**: listed 19 models that offer an 8-GPU configuration |
+
+That last row scored 1.0 on faithfulness, because every claim in it is supported. It is the clearest example of what this metric cannot see.
+
+**Earlier runs** (older test questions, so not comparable with the current result):
+
+| Run | Knowledge base | Catalog | Agent prompt | Judge | Completed | Faithfulness |
+|---|---|---|---|---|---|---|
+| Aug 2026 | 51 pages, 211 chunks | 8 hand-typed models | original | single score | 15/15 | 0.93 |
+| Nov 26, 2026 | 62 pages, 373 chunks | 8 hand-typed models | original | single score | 15/15 | 0.89 |
+| same answers, re-scored | 62 pages, 373 chunks | 8 hand-typed models | original | claim by claim | 15/15 | 0.92 |
+| Nov 26, 2026 | 62 pages, 373 chunks | 8 hand-typed models | with grounding rules | claim by claim | 15/15 | 1.00 |
 
 How to read this:
-- The first two rows differ by less than one question's worth of score; with 15 questions that is not a real change.
-- The claim-by-claim judge showed where points were lost: the agent was adding general knowledge that the tools had not returned (for example, explaining what FP8 means). I added grounding rules to the system prompt (state only what the tools returned; say so when the docs do not cover something), and those unsupported claims disappeared.
-- **1.00 does not mean the agent is always right.** It means that, on these questions, it did not state things its sources do not support.
-
-**What faithfulness misses (found by reading the answers):**
-- Asked for the difference between "NIM Day 0" and "NIM Certified", the agent describes NIM vs NIM Certified without saying that "Day 0" is not in the docs. Every sentence is supported, so it scores 1.0.
-- "How many GPUs does Llama 3.1 405B require?" returns VRAM and GPU type; the catalog has no GPU-count column, and the agent does not say so.
-- One compound question was answered from the catalog alone, without searching the docs.
+- The claim-by-claim judge showed where points were lost: the agent was adding general knowledge that the tools had not returned. Grounding rules in the system prompt (state only what the tools returned; say so when the docs do not cover something) removed those claims.
+- **The 1.00 run was faithful to wrong data.** One of its answers said Nemotron 3 Ultra 550B supports FP8, because the hand-typed catalog said so; NVIDIA's Support Matrix says BF16 and NVFP4. That is why the catalog was rebuilt and the catalog questions rewritten.
+- In the current run, the points lost were: one judge mistake (it rejected a claim the catalog confirms), one added sentence about the NVIDIA Container Toolkit, and two claims about Run:ai deployment that I have not yet verified either way.
 
 **Limitations:**
-- Faithfulness only. Answer correctness against expected answers, and retrieval precision/recall, are not measured yet; they are the next additions.
-- The judge is Gemini scoring Gemini.
+- Faithfulness measures whether the agent sticks to its sources, not whether the answer is right or answers the question asked. The exact checks above are done by hand for six questions; an automated correctness metric and retrieval precision/recall are the next additions.
+- The judge is Gemini scoring Gemini, and it makes mistakes.
 - 15 questions is a small set, and answers vary from run to run.
 
 ## What went wrong and what I fixed
 
 - **Routing bug.** The agent was answering model/GPU questions from documentation only and skipping the catalog tool. The evaluation exposed it; I tightened the system instruction so model-specific questions always call the catalog first.
 - **Self-correction.** When a search for "Llama-3-70B" returned nothing, the agent retried with "Llama" on its own and found the row.
-- **Upstream instability.** Gemini returned 503s, request timeouts and a model deprecation (twice). I added a 45-second timeout, automatic retries (after a pause) in the evaluation runner, a reusable `diagnose.py` that tests Postgres, embeddings and Gemini independently, and migrated models (now `gemini-3.1-flash-lite`).
+- **Upstream instability.** Gemini returned 503s, request timeouts and a model deprecation (twice). I added a 45-second timeout, automatic retries (after a pause) in the evaluation runner and inside the agent, a reusable `diagnose.py` that tests Postgres, embeddings and Gemini independently, and migrated models (now `gemini-3.1-flash-lite`).
 - **Evaluation bug.** An earlier run saved error messages as if they were answers, which corrupted the scores. I changed the runner to score only successful answers and to report completion rate separately.
+- **Wrong catalog data.** The first catalog was 8 models typed by hand. Reading NVIDIA's Support Matrix showed it was wrong in places (for example the precision of Nemotron 3 Ultra 550B) and that its VRAM figures had no source. I replaced it with `build_catalog.py`, which generates the catalog from the Support Matrix, and made model-name matching ignore hyphens and spaces.
+- **Site boilerplate in every page.** Each Markdown page started with a list of documentation versions, which ended up at the top of the first chunk of every page. Ingestion now starts each page at its title.
 
 ## Knowledge-base audit (Nov 2026)
 
@@ -85,14 +99,14 @@ I wrote `src/audit_ingest.py` to check whether Omni holds everything in the docs
 |---|---|---|
 | Pages | 51 saved, covering 50 of the 62 pages in the live index (12 missing; 1 saved page since removed upstream) | 62 of 62 |
 | Pages with under 90% of the live page's words | 47 of 48 compared | re-run `audit_ingest.py` to confirm |
-| Chunks | 211 | 373 |
+| Chunks | 211 | 373 (353 after the site boilerplate was stripped in Dec 2026) |
 | Database vs chunk file | match, no stale rows | match, no stale rows |
 
 The "before" gap has two causes that this check cannot separate: the docs had changed since my August scrape (a new version and site format), and the first scraper parsed HTML and flattened tables and code. The fix covers both: ingestion now reads the official page index and downloads the Markdown copies, and the vector table was rebuilt from scratch. The audit is a word-overlap heuristic, not proof; it does not check images.
 
 ## Known issues
 
-- **Catalog is small and hand-built** (8 models), is not yet cross-checked against the official support matrix, and has no GPU-count column. One row uses a "Day 0" deployment type that the current docs do not mention; it is under review, along with the eval question that uses the term.
+- **Catalog scope.** The catalog covers the 33 model-specific NIMs in the Support Matrix, not the models validated for model-free NIM or the legacy 1.x list. It has no VRAM figures, because the Support Matrix does not publish them per model. "Smallest GPU count listed" is the smallest tensor-parallel size in the tables, not a guarantee for every GPU.
 - **Refusal is incomplete.** Grounding rules stopped the agent from adding outside knowledge, but it still does not always say when a term in the question is missing from the docs or catalog.
 - **Hybrid merge is simple.** Cosine similarity and full-text rank are on different scales and are sorted together; reciprocal rank fusion would be more principled.
 - **Chunking is by line and word count,** not by heading. Very long single lines (wide table rows) can exceed the target size.
@@ -122,6 +136,7 @@ Build the data, then start the app (scripts use relative paths, so run them from
 ```bash
 cd src
 python ingest.py && python chunk.py && python embed.py
+python build_catalog.py      # model catalog from the Support Matrix page
 python audit_ingest.py --db  # optional: verify pages, content and database against the live docs
 python load_catalog.py
 python diagnose.py          # checks Postgres, embeddings and Gemini
@@ -129,24 +144,26 @@ python main.py              # terminal 1: API on :8000
 streamlit run app.py        # terminal 2: UI on :8501
 ```
 
+If port 8000 is taken, run `OMNI_PORT=8001 python main.py` and `OMNI_API_URL=http://localhost:8001/ask streamlit run app.py`.
+
 The Docker container stops when the machine sleeps; restart it with `docker start omni_db`.
 
 ## Roadmap: 8-week plan, status and deviations
 
-Omni follows an 8-week build plan. Status as of Nov 2026, including where I deliberately changed the plan:
+Omni follows an 8-week build plan. Status as of Dec 2026, including where I deliberately changed the plan:
 
 | Week | Topic | Status | What changed from the plan |
 |---|---|---|---|
 | 1 | Data engineering (scrape, clean, chunk) | Done, rebuilt Nov 2026 | Source is HTML docs, not PDFs. After an audit, ingestion now uses the docs' official page index and Markdown copies. |
-| 2 | Database and vector layer | Done | pgvector inside Postgres in Docker; 373 chunks from 62 pages, verified against the source. |
+| 2 | Database and vector layer | Done | pgvector inside Postgres in Docker; 353 chunks from 62 pages, verified against the source; model catalog generated from the Support Matrix. |
 | 3 | FastAPI backend and LLM | Partial | Uses Gemini (free tier) instead of Claude. Not done: one interface for several providers and local models; strict JSON output. |
 | 4 | Hybrid RAG | Done | Semantic (pgvector) plus keyword (Postgres full-text), simple score merge. |
 | 5 | Tool calling and ReAct | Done | Explicit step-by-step loop with automatic function calling disabled. Found and fixed a routing bug. |
 | 6 | Frontend | Partial | Streamlit chat with reasoning steps and sources. No file upload and no Plotly charts yet. |
-| 7 | Evaluation | Partial | Custom claim-by-claim faithfulness judge (RAGAS would not install cleanly); 15/15 completion, results in the Evaluation section. Not done: answer-correctness checks, saving trajectories as a dataset, fine-tuning (SFT). |
+| 7 | Evaluation | Partial | Custom claim-by-claim faithfulness judge (RAGAS would not install cleanly); 15/15 completion, faithfulness 0.96, plus hand checks of list answers against the catalog. Not done: automated answer-correctness and retrieval metrics, saving trajectories as a dataset, fine-tuning (SFT). |
 | 8 | Deployment | Not started | Next: hosted Postgres with pgvector, Streamlit Community Cloud, Dockerfiles, Docker Compose for the full stack, CI. |
 
-**Next steps, in order:** review the catalog against the support matrix, add gold-answer correctness checks to the evaluation, then deployment.
+**Next steps, in order:** retrieval hit-rate and answer-correctness metrics, rank fusion for the hybrid search, then deployment.
 
 **Later, optional:** MCP server for the tools, charts, file upload, multiple LLM providers (including a local Ollama model), retrieval-quality metrics, and a larger evaluation set.
 
