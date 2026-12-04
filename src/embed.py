@@ -33,7 +33,9 @@ def embed_and_store(chunks_path, conn):
 
     with conn.cursor() as cur:
         for i, chunk in enumerate(chunks):
-            embedding = model.encode(chunk["text"]).tolist()
+            # Embed the page title together with the chunk, so a chunk "knows" which page
+            # it comes from. Only the embedding uses the title; the stored text is unchanged.
+            embedding = model.encode(f"{chunk['title']}\n{chunk['text']}").tolist()
 
             cur.execute("""
                 INSERT INTO doc_chunks (chunk_id, title, url, text, embedding)

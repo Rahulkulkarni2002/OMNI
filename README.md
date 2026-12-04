@@ -4,7 +4,7 @@ Omni answers questions about deploying NVIDIA NIM by combining two kinds of data
 
 > **Status (Dec 2026): in progress, runs locally.** Built with Claude Code as a coding assistant. Not deployed yet. The knowledge base was audited against the live docs and rebuilt in Nov 2026, and the model catalog was rebuilt from NVIDIA's Support Matrix in Dec 2026; see [Knowledge-base audit](#knowledge-base-audit-nov-2026) and [What went wrong and what I fixed](#what-went-wrong-and-what-i-fixed).
 
-**Evaluation:** 15 test questions, 15/15 completed, faithfulness 0.96, scored claim by claim by an LLM judge. See [Evaluation](#evaluation) for what this does and does not measure.
+**Evaluation:** retrieval finds the right docs page in the top 5 for 34 of 35 test queries; on 15 end-to-end questions, 15/15 completed with faithfulness 0.99, scored claim by claim by an LLM judge. See [Evaluation](#evaluation) for what these do and do not measure.
 
 **Example question:** *"Which precisions does Llama 3.1 8B Instruct support, and how do I select a specific model profile?"*
 The agent looks the model up in the catalog, searches the docs for profile selection, and returns one answer with its sources and the reasoning steps it took.
@@ -38,7 +38,7 @@ Postgres + pgvector (Docker)
 3. `embed.py` embeds chunks with `all-MiniLM-L6-v2` (384 dimensions, runs locally) and stores them in pgvector.
 4. `build_catalog.py` parses NVIDIA's Support Matrix page (already saved by `ingest.py`) into one row per model: 33 models with their supported precisions, LoRA support, GPU counts offered (tensor-parallel sizes), smallest GPU count listed and verified GPUs. `load_catalog.py` loads that CSV into Postgres. Nothing in the catalog is typed by hand.
 
-**Hybrid retrieval** (`retrieve.py`): semantic search (pgvector cosine distance) plus keyword search (Postgres full-text search), merged, de-duplicated and cut to the top 5. Keyword search catches exact terms such as model and flag names that embeddings can blur.
+**Hybrid retrieval** (`retrieve.py`): semantic search (pgvector cosine distance, with the page title embedded alongside each chunk) plus keyword search (Postgres full-text search over title and text, matching any of the query's words). The two result lists are merged with reciprocal rank fusion: a chunk earns 1/(60 + rank) from each list it appears in, and the top 5 by total are returned. Keyword search catches exact terms such as model and flag names that embeddings can blur.
 
 **Agent** (`agent.py`): automatic function calling is switched off and the loop runs step by step: generate, check for tool calls, run the tools, feed results back, repeat (max 5 turns). Two tools: `search_documentation` and `query_model_catalog`. The system instruction forces the catalog tool for any question that names a model, GPU, GPU count, LoRA or precision. Each response returns the answer, sources and the list of reasoning steps. The loop is implemented explicitly rather than through the SDK's automatic function calling, so every step can be seen and logged.
 
@@ -48,22 +48,46 @@ Postgres + pgvector (Docker)
 
 **Metric: faithfulness, scored claim by claim.** A Gemini judge lists every factual claim in an answer and marks each one supported or not by the text the agent retrieved; the score is supported claims divided by all claims (the method RAGAS uses; RAGAS itself failed to import with my dependency versions). The judge runs at temperature 0 and prints each unsupported claim, so every lost point can be traced to a sentence.
 
-**Current result (Dec 3, 2026): 15/15 completed, faithfulness 0.96** (catalog 0.98, docs 0.96, compound 0.96), on 62 pages / 353 chunks and the 33-model catalog built from the Support Matrix.
+### Retrieval
 
-Because the catalog answers are lists of models, I could also check six of them exactly against the catalog data:
+`src/eval_retrieval.py` runs 35 queries, each paired with the docs page that should answer it (`retrieval_questions.json`), and checks whether a chunk from that page is in the top 5. No LLM is involved, so the result is the same on every run.
+
+| Search | Right page in top 5 | Right page ranked first | MRR |
+|---|---|---|---|
+| Original merge (sort both lists by raw score) | 28/35 (80%) | 11/35 | 0.50 |
+| Reciprocal rank fusion | 34/35 (97%) | 26/35 | 0.84 |
+| Reciprocal rank fusion + page title in the embedding | 34/35 (97%) | 28/35 | 0.87 |
+
+The original merge sorted cosine similarities and full-text ranks together although they are on different scales, so keyword matches were almost always outvoted. Caveat: I wrote the 35 queries knowing the page names, so the absolute numbers are probably generous; the comparison between methods is fair because all three faced the same queries.
+
+### End-to-end answers
+
+**Current result (Dec 3, 2026): 15/15 completed, faithfulness 0.99** (catalog 0.98, docs 1.00, compound 0.99), on 62 pages / 353 chunks, the 33-model catalog built from the Support Matrix, and the rank-fusion search.
+
+| Same 15 questions | Faithfulness |
+|---|---|
+| Before the retrieval fix | 0.96 |
+| After the retrieval fix | 0.99 |
+
+The clearest change: "How do I deploy NIM on Run:ai?" Before the fix the Run:ai page was not retrieved and the agent stretched KServe material to fit; after it, the page is retrieved and the answer follows it.
+
+Because the catalog answers are lists, I also checked seven of them exactly against the catalog data (same run):
 
 | Question | Expected (from the catalog) | Agent's answer |
 |---|---|---|
 | Precisions for Nemotron 3 Ultra 550B | BF16, NVFP4 | correct |
 | Smallest GPU count listed for Nemotron 3 Ultra 550B | 2 | correct |
+| GPUs Llama 3.3 70B Instruct is verified on | 15 GPUs | all 15 |
 | Models verified on A10G | 8 models | all 8, no extras |
-| Models supporting FP8 | 15 models | all 15, no extras |
 | Models verified on L40S | 18 models | all 18, no extras |
+| Models supporting FP8 | 15 models | **incomplete**: 13 of the 15, plus 2 models the catalog lists as MXFP4 only |
 | Models needing at least 8 GPUs | 1 model | **wrong**: listed 19 models that offer an 8-GPU configuration |
 
-That last row scored 1.0 on faithfulness, because every claim in it is supported. It is the clearest example of what this metric cannot see.
+So faithfulness is 0.99 while 5 of these 7 checkable answers are fully correct. The two failures share a cause: the catalog tool can only filter by model name and GPU, so for precision and GPU-count questions the LLM reads all 33 rows and filters them itself, and it slips. The fix is to let SQL do that filtering. The FP8 answer was exactly right in the previous run and incomplete in this one, which also shows how much answers vary between runs.
 
-**Earlier runs** (older test questions, so not comparable with the current result):
+The remaining faithfulness loss is one judge mistake (it rejected a claim the catalog confirms) and the 8-GPU answer above.
+
+**Earlier runs** (older test questions and the hand-typed catalog, so not comparable with the current result):
 
 | Run | Knowledge base | Catalog | Agent prompt | Judge | Completed | Faithfulness |
 |---|---|---|---|---|---|---|
@@ -75,10 +99,9 @@ That last row scored 1.0 on faithfulness, because every claim in it is supported
 How to read this:
 - The claim-by-claim judge showed where points were lost: the agent was adding general knowledge that the tools had not returned. Grounding rules in the system prompt (state only what the tools returned; say so when the docs do not cover something) removed those claims.
 - **The 1.00 run was faithful to wrong data.** One of its answers said Nemotron 3 Ultra 550B supports FP8, because the hand-typed catalog said so; NVIDIA's Support Matrix says BF16 and NVFP4. That is why the catalog was rebuilt and the catalog questions rewritten.
-- In the current run, the points lost were: one judge mistake (it rejected a claim the catalog confirms), one added sentence about the NVIDIA Container Toolkit, and two claims about Run:ai deployment that I have not yet verified either way.
 
 **Limitations:**
-- Faithfulness measures whether the agent sticks to its sources, not whether the answer is right or answers the question asked. The exact checks above are done by hand for six questions; an automated correctness metric and retrieval precision/recall are the next additions.
+- Faithfulness measures whether the agent sticks to its sources, not whether the answer is right or answers the question asked. The exact checks above are done by hand for seven questions; an automated correctness metric is the next addition.
 - The judge is Gemini scoring Gemini, and it makes mistakes.
 - 15 questions is a small set, and answers vary from run to run.
 
@@ -108,7 +131,7 @@ The "before" gap has two causes that this check cannot separate: the docs had ch
 
 - **Catalog scope.** The catalog covers the 33 model-specific NIMs in the Support Matrix, not the models validated for model-free NIM or the legacy 1.x list. It has no VRAM figures, because the Support Matrix does not publish them per model. "Smallest GPU count listed" is the smallest tensor-parallel size in the tables, not a guarantee for every GPU.
 - **Refusal is incomplete.** Grounding rules stopped the agent from adding outside knowledge, but it still does not always say when a term in the question is missing from the docs or catalog.
-- **Hybrid merge is simple.** Cosine similarity and full-text rank are on different scales and are sorted together; reciprocal rank fusion would be more principled.
+- **Catalog tool filters are too narrow.** It filters by model name and GPU only; precision and GPU-count questions make the LLM filter 33 rows itself, which produced the two wrong list answers above. Adding SQL filters for precision and GPU count is next.
 - **Chunking is by line and word count,** not by heading. Very long single lines (wide table rows) can exceed the target size.
 - **Upstream flakiness.** The Gemini free tier times out at busy hours; the evaluation retries.
 
@@ -140,6 +163,7 @@ python build_catalog.py      # model catalog from the Support Matrix page
 python audit_ingest.py --db  # optional: verify pages, content and database against the live docs
 python load_catalog.py
 python diagnose.py          # checks Postgres, embeddings and Gemini
+python eval_retrieval.py    # optional: retrieval hit rate, no LLM needed
 python main.py              # terminal 1: API on :8000
 streamlit run app.py        # terminal 2: UI on :8501
 ```
@@ -157,13 +181,13 @@ Omni follows an 8-week build plan. Status as of Dec 2026, including where I deli
 | 1 | Data engineering (scrape, clean, chunk) | Done, rebuilt Nov 2026 | Source is HTML docs, not PDFs. After an audit, ingestion now uses the docs' official page index and Markdown copies. |
 | 2 | Database and vector layer | Done | pgvector inside Postgres in Docker; 353 chunks from 62 pages, verified against the source; model catalog generated from the Support Matrix. |
 | 3 | FastAPI backend and LLM | Partial | Uses Gemini (free tier) instead of Claude. Not done: one interface for several providers and local models; strict JSON output. |
-| 4 | Hybrid RAG | Done | Semantic (pgvector) plus keyword (Postgres full-text), simple score merge. |
+| 4 | Hybrid RAG | Done, improved Dec 2026 | Semantic (pgvector) plus keyword (Postgres full-text), merged with reciprocal rank fusion after a retrieval test showed the original score merge found the right page for only 80% of queries. |
 | 5 | Tool calling and ReAct | Done | Explicit step-by-step loop with automatic function calling disabled. Found and fixed a routing bug. |
 | 6 | Frontend | Partial | Streamlit chat with reasoning steps and sources. No file upload and no Plotly charts yet. |
-| 7 | Evaluation | Partial | Custom claim-by-claim faithfulness judge (RAGAS would not install cleanly); 15/15 completion, faithfulness 0.96, plus hand checks of list answers against the catalog. Not done: automated answer-correctness and retrieval metrics, saving trajectories as a dataset, fine-tuning (SFT). |
+| 7 | Evaluation | Partial | Retrieval hit-rate test (35 queries) and a custom claim-by-claim faithfulness judge (RAGAS would not install cleanly); 15/15 completion, faithfulness 0.99, plus hand checks of list answers against the catalog. Not done: automated answer-correctness, saving trajectories as a dataset, fine-tuning (SFT). |
 | 8 | Deployment | Not started | Next: hosted Postgres with pgvector, Streamlit Community Cloud, Dockerfiles, Docker Compose for the full stack, CI. |
 
-**Next steps, in order:** retrieval hit-rate and answer-correctness metrics, rank fusion for the hybrid search, then deployment.
+**Next steps, in order:** SQL filters for precision and GPU count in the catalog tool, an automated answer-correctness metric, then deployment.
 
 **Later, optional:** MCP server for the tools, charts, file upload, multiple LLM providers (including a local Ollama model), retrieval-quality metrics, and a larger evaluation set.
 
