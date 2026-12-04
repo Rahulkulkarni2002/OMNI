@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    name: Lint and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: pip install ruff pytest aiohttp certifi
+      - name: Lint
+        run: ruff check src tests
+      - name: Unit tests
+        run: pytest -q
+
+  endpoint-check:
+    name: Build the stack and check the API responds
+    runs-on: ubuntu-latest
+    env:
+      GEMINI_API_KEY: ci-placeholder     # the health endpoint does not call Gemini
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the database and the API
+        run: docker compose up -d --build db api
+      - name: Wait for the API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/ ; then echo; echo "API is up"; exit 0; fi
+            sleep 3
+          done
+          echo "API did not come up in time"; exit 1
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs --tail=80
+      - name: Stop
+        if: always()
+        run: docker compose down

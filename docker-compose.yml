@@ -1,3 +1,7 @@
+# Full stack: database + backend + chat UI.
+#   docker compose up --build        start everything
+#   docker compose up -d db          start only the database (for running the scripts in src/ directly)
+# GEMINI_API_KEY is read from the .env file next to this file.
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -10,6 +14,38 @@ services:
       - "5432:5432"
     volumes:
       - omni_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U omni -d omni"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      # inside Docker the database is reached by its service name, not localhost
+      DATABASE_URL: postgresql://omni:omni_local_dev@db:5432/omni
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${OMNI_PORT:-8000}:8000"      # set OMNI_PORT=8001 if port 8000 is taken on your machine
+    volumes:
+      - ./data/logs:/app/data/logs     # keep the question log on the host
+
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    environment:
+      OMNI_API_URL: http://api:8000/ask
+    depends_on:
+      - api
+    ports:
+      - "8501:8501"
 
 volumes:
   omni_pgdata:

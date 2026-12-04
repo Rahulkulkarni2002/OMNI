@@ -1,0 +1,5 @@
+# Basic lint: syntax errors and pyflakes checks (unused imports, undefined names)
+line-length = 140
+
+[lint]
+select = ["E9", "F"]

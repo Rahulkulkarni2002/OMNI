@@ -6,7 +6,6 @@ questions, or a fine-tuning dataset. The file is git-ignored because it holds us
 """
 import json
 import os
-import time
 from datetime import datetime, timezone
 
 LOG_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "logs", "trajectories.jsonl")
