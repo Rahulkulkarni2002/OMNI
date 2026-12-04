@@ -2,22 +2,22 @@ id,category,question,answer,agent_ok,faithfulness,unsupported_claims
 1,catalog,Which precisions does Llama 3.1 8B Instruct support?,"Llama 3.1 8B Instruct supports the following precisions: BF16, FP8, and NVFP4.",True,1.0,
 2,catalog,Which GPUs is Llama 3.3 70B Instruct verified on?,"Llama 3.3 70B Instruct is verified on the following GPUs:
 
-* NVIDIA A100-SXM4-40GB
-* NVIDIA A100-SXM4-80GB
-* NVIDIA B200
-* NVIDIA B300-SXM6-AC
-* NVIDIA GB200
-* NVIDIA GB300
-* NVIDIA GB300-WS
-* NVIDIA GH200-144G-HBM3e
-* NVIDIA H100-80GB-HBM3
-* NVIDIA H100-NVL
-* NVIDIA H200
-* NVIDIA H200-NVL
-* NVIDIA L40S
-* NVIDIA RTX-PRO-4500-Blackwell-Server-Edition
-* NVIDIA RTX-PRO-6000-Blackwell-Server-Edition",True,1.0,
-3,catalog,What precision does Nemotron 3 Ultra 550B support?,"The Nemotron 3 Ultra 550B models support the following precisions:
+*   NVIDIA-A100-SXM4-40GB
+*   NVIDIA-A100-SXM4-80GB
+*   NVIDIA-B200
+*   NVIDIA-B300-SXM6-AC
+*   NVIDIA-GB200
+*   NVIDIA-GB300
+*   NVIDIA-GB300-WS
+*   NVIDIA-GH200-144G-HBM3e
+*   NVIDIA-H100-80GB-HBM3
+*   NVIDIA-H100-NVL
+*   NVIDIA-H200
+*   NVIDIA-H200-NVL
+*   NVIDIA-L40S
+*   NVIDIA-RTX-PRO-4500-Blackwell-Server-Edition
+*   NVIDIA-RTX-PRO-6000-Blackwell-Server-Edition",True,1.0,
+3,catalog,What precision does Nemotron 3 Ultra 550B support?,"Nemotron 3 Ultra 550B supports the following precisions:
 
 *   **nvidia/nemotron-3-ultra-550b-a55b:** BF16 and NVFP4.
 *   **nvidia/nemotron-3-ultra-550b-a55b-vr-nvl72:** NVFP4.",True,1.0,
@@ -30,129 +30,121 @@ id,category,question,answer,agent_ok,faithfulness,unsupported_claims
 *   **riva-translate-4b-instruct-v2** (nvidia/riva-translate-4b-instruct-v2)
 *   **gemma-4-26b-a4b-it** (google/gemma-4-26b-a4b-it)
 *   **nemotron-3.5-content-safety** (nvidia/nemotron-3.5-content-safety)
-*   **nemotron-parse-v2.0** (nvidia/nemotron-parse-v2.0)",True,0.88,nemotron-parse-v2.0 is verified on the A10G GPU.
-5,catalog,What is the smallest number of GPUs listed for Nemotron 3 Ultra 550B?,"For the Nemotron 3 Ultra 550B model (nvidia/nemotron-3-ultra-550b-a55b), the smallest number of GPUs listed is 2. 
-
-For the Nemotron 3 Ultra 550B model (nvidia/nemotron-3-ultra-550b-a55b-vr-nvl72), the smallest number of GPUs listed is also 2.",True,1.0,
-6,docs,What is the difference between NIM and NIM Certified?,"NVIDIA provides inference microservices under two offerings: **NIM** and **NIM Certified**.
+*   **nemotron-parse-v2.0** (nvidia/nemotron-parse-v2.0)",True,1.0,
+5,catalog,What is the smallest number of GPUs listed for Nemotron 3 Ultra 550B?,The smallest number of GPUs listed for Nemotron 3 Ultra 550B is 2.,True,1.0,
+6,docs,What is the difference between NIM and NIM Certified?,"NVIDIA offers inference microservices under two categories: **NIM** and **NIM Certified**. The key differences relate to their purpose, support, and lifecycle guarantees:
 
 ### NIM
-*   **Purpose:** Prioritizes rapid access to newly available models. It is designed for exploration and for those who want to try new models quickly.
-*   **Validation:** Validated to be functional on a small set of NVIDIA GPUs.
-*   **Publication:** Published within approximately 72 hours (up to three days) of upstream model availability.
-*   **Availability:** Available at no charge under applicable license terms.
-*   **Support:** Community support through the NVIDIA Developer Forums.
+*   **Purpose:** Best for exploration and rapid access to newly available models.
+*   **Availability:** Validated to be functional on a small set of NVIDIA GPUs and published within approximately 72 hours (up to three days) of upstream model availability.
+*   **Support:** Available at no charge under applicable license terms. Support is provided through the community-based NVIDIA Developer Forums.
 
 ### NIM Certified
-*   **Purpose:** An enterprise production offering for organizations that require predictable maintenance, compliance-oriented, and long-term operational expectations.
-*   **Support and Features:** Supports broad compatibility across the NVIDIA hardware installed base, documented refresh cadence, CVE handling, rolling inference stack updates, and validation patterns aligned to NVIDIA AI Enterprise branch rules.
-*   **Variants:**
-    *   **NIM Certified — Feature Branch (FB):** Best for production deployments that prioritize newer capabilities and can adopt frequent software updates. It is available at no charge under applicable license terms; enterprise support requires an active NVIDIA AI Enterprise subscription.
-    *   **NIM Certified — Production Branch (PB):** Best for mission-critical, security-sensitive, or regulated production deployments requiring a stable baseline and predictable security maintenance. It requires an active NVIDIA AI Enterprise subscription.
+*   **Purpose:** The enterprise production offering designed for mission-critical, security-sensitive, or regulated environments. It provides predictable maintenance and long-term operational expectations.
+*   **Availability:** Supports broad compatibility across the NVIDIA hardware installed base.
+*   **Support:**
+    *   **Feature Branch (FB):** Best for production deployments prioritizing newer capabilities and frequent updates. Available at no charge under applicable license terms, with community support. Enterprise support requires an active NVIDIA AI Enterprise subscription.
+    *   **Production Branch (PB):** Required for stable, security-sensitive, or regulated deployments. Requires an active NVIDIA AI Enterprise subscription, which includes NVIDIA Enterprise Support.
+*   **Enterprise Features:** Includes documented refresh cadences, CVE handling, rolling inference stack updates, and validation patterns aligned to NVIDIA AI Enterprise branch rules. Some versions are ""Government Ready"" (availability varies).
+
+### Summary Table
 
 | Offering | Best for | Availability | Support |
 | :--- | :--- | :--- | :--- |
-| **NIM** | Exploration and rapid access to newly available models | No charge | Community support |
-| **NIM Certified — Feature Branch** | Production deployments requiring newer capabilities and frequent updates | No charge | Community support; Enterprise support with active subscription |
-| **NIM Certified — Production Branch** | Mission-critical, security-sensitive, or regulated deployments requiring a stable baseline | Active NVIDIA AI Enterprise subscription required | NVIDIA Enterprise support included |",True,1.0,
-7,docs,What are the system prerequisites for deploying NIM?,"The system prerequisites for deploying NVIDIA NIM LLM and VLM containers are as follows:
+| **NIM** | Exploration and rapid access to new models | No charge | Community (NVIDIA Developer Forums) |
+| **NIM Certified — Feature Branch** | Production with newer capabilities | No charge | Community; Enterprise requires AI Enterprise subscription |
+| **NIM Certified — Production Branch** | Regulated, secure, or mission-critical production | Active NVIDIA AI Enterprise subscription required | NVIDIA Enterprise Support |",True,1.0,
+7,docs,What are the system prerequisites for deploying NIM?,"The system prerequisites for deploying NVIDIA NIM LLM and VLM containers depend on whether you are deploying locally with Docker or via Kubernetes.
 
-### Hardware Requirements
-* **CPU:** AMD64 or ARM64.
-* **GPU:** Any supported NVIDIA GPU.
-* **GPU Memory:** Requirements vary by model. You must confirm that your hardware configuration meets the minimum GPU memory requirement for the specific model profile you intend to run (e.g., Llama 3.1 8B Instruct requires a minimum of 24GB).
+### Local Deployment Requirements
 
-### Software Requirements
 | Requirement | Specification |
 | :--- | :--- |
-| **Operating System** | Ubuntu 22.04 LTS or later (recommended) |
+| **CPU** | AMD64, ARM64 |
+| **GPU** | Any [supported NVIDIA GPU](https://docs.nvidia.com/nim/large-language-models/2.1.7/reference/support-matrix) |
+| **Operating System** | Ubuntu 22.04 LTS or later recommended |
 | **Container Toolkit** | 1.14.0 or later |
 | **CUDA SDK** | 12.9 or later |
 | **GPU Driver** | 580 or later |
 | **Docker** | 24.0 or later |
 
-### Additional Prerequisites
-* **NGC API Key:** Required for pulling NIM container images and downloading model artifacts.
-* **Container Runtime:** Docker must be installed and configured to use the NVIDIA Container Toolkit to allow access to the host GPU.
+*   **GPU Memory:** You must ensure your hardware configuration meets the minimum GPU memory requirements for the specific model profile you intend to run (e.g., Llama 3.1 8B Instruct requires at least 24GB of GPU memory).
+*   **Authentication:** An NGC Personal API key is required for pulling container images and downloading model artifacts.
 
-### Kubernetes Deployment (NIM Operator)
-If deploying via the NVIDIA NIM Operator, the following additional prerequisites apply:
-* **Kubernetes:** Cluster version 1.26 or later with `kubectl` access.
-* **NVIDIA GPU Operator:** Must be installed in the cluster.
-* **Storage:** A persistent storage provisioner must be installed for model caching.
-* **NVIDIA NIM Operator:** Version 3.0.2 or later.
+### Kubernetes Deployment Requirements
 
-For detailed information on supported hardware, model-specific profiles, and installation guides, refer to the [Support Matrix for NIMs](https://docs.nvidia.com/nim/large-language-models/2.1.7/reference/support-matrix) and the official [NIM Prerequisites documentation](https://docs.nvidia.com/nim/large-language-models/2.1.7/get-started/prerequisites).",True,1.0,
-8,docs,How do I deploy NIM on Run:ai?,"To deploy NVIDIA NIM on Run:ai, follow these steps:
+If you are using the NVIDIA NIM Operator to deploy on Kubernetes:
+
+1.  **Cluster:** Kubernetes 1.26 or later with `kubectl` access.
+2.  **NVIDIA GPU Operator:** Must be installed in the cluster.
+3.  **Storage:** A persistent storage provisioner for model caching.
+4.  **Authentication:** An NGC API key is required.
+5.  **NIM Operator:** Version 3.0.2 or later must be installed.
+
+### Additional Considerations
+*   **Model-Specific Settings:** Some models may have unique requirements. For example, `DeepSeek-V4.1-Flash` requires passing `--shm-size=16GB` to the `docker run` command to avoid startup failure due to insufficient `/dev/shm` space.
+*   **Documentation:** For verified hardware, supported models, and deployment profiles, refer to the [Support Matrix for NIMs](https://docs.nvidia.com/nim/large-language-models/2.1.7/reference/support-matrix).",True,1.0,
+8,docs,How do I deploy NIM on Run:ai?,"To deploy NVIDIA NIM for LLM and VLM on Run:ai, follow these steps:
 
 ### Prerequisites
-Before you begin, ensure you have:
-1. Access to Run:ai (SaaS or self-hosted) with sufficient GPU capacity.
-2. A Run:ai project for inference workloads.
-3. An NGC API key to pull NIM container images and model artifacts.
+1.  **Run:ai Access:** Ensure you have access (SaaS or self-hosted) with sufficient GPU capacity and an open project for inference workloads.
+2.  **NGC API Key:** Obtain an NGC API key to pull NIM container images and download model artifacts.
 
 ### Deployment Steps
-1. **Create Workload:** In the Run:ai UI, create a new inference workload and select **NVIDIA NIM** as the inference type.
-2. **Configure Settings:** Set the workload name and your credentials.
-3. **GPU Allocation:** Set the required GPU count for your model. It is recommended to start with one GPU and scale after confirming readiness.
-4. **Advanced Settings (Optional):** You can specify a custom NIM image if needed.
-5. **LoRA Adapters (Optional):**
-   * Create a data source in the Run:ai UI (**Workload Manager** > **Assets** > **Data & Storage** > **Data Sources**) to serve as a PVC for your LoRA adapters.
-   * Populate the volume with your adapter files using the required directory structure:
-     ```text
-     /loras/
-       adapter_name/
-         adapter_config.json
-         adapter_model.safetensors   # or adapter_model.bin
-     ```
-   * Set the runtime environment variable `NIM_PEFT_SOURCE` to `/loras` and mount the Run:ai data source at `/loras`.
-6. **Launch:** Create the inference workload.
-7. **Verify:** Confirm the workload is ready in the Run:ai UI. A healthy deployment will return an HTTP 200 response when calling the readiness endpoint (`/v1/health/ready`).
+1.  **Create Workload:** In the Run:ai UI, create a new inference workload and select **NVIDIA NIM** as the inference type.
+2.  **Configure Basics:** Set the workload name, provide your credentials, and define the required GPU count for your model. It is recommended to start with one GPU and scale up after verifying the model is ready.
+3.  **Optional Advanced Settings:**
+    *   **Custom NIM Image:** Specify a custom NIM image if required.
+    *   **LoRA Adapters:** To use LoRA, create a PVC-backed data source in the Run:ai **Workload Manager**. Populate it with your adapter files in the following structure:
+        ```text
+        /loras/
+          adapter_name/
+            adapter_config.json
+            adapter_model.safetensors  # or adapter_model.bin
+        ```
+    *   **Attach LoRA:** Set the environment variable `NIM_PEFT_SOURCE` to `/loras` and mount the data source at `/loras`.
+4.  **Launch:** Create the inference workload.
+5.  **Verify:** Check the workload status in the Run:ai UI. You can verify it is healthy by querying the readiness endpoint: `HTTP GET /v1/health/ready`. A healthy deployment returns an HTTP 200 response.
 
-For additional platform-specific guidance, refer to the [NVIDIA Run:ai Documentation](https://run-ai-docs.nvidia.com/).",True,1.0,
-9,docs,What causes GPU out-of-memory errors with NIM?,"GPU out-of-memory (OOM) errors in NIM occur when the model requires more VRAM than the GPU provides. The causes vary depending on the stage of the startup or operation:
+For further platform-specific guidance, refer to the [NVIDIA Run:ai Documentation](https://run-ai-docs.nvidia.com/) and the baseline workflow details in [Deploy Run:ai Inference Workloads with NVIDIA NIM](https://run-ai-docs.nvidia.com/self-hosted/workloads-in-nvidia-run-ai/using-inference/nim-inference).",True,1.0,
+9,docs,What causes GPU out-of-memory errors with NIM?,"GPU out-of-memory (OOM) errors in NIM occur when the model requires more VRAM than the GPU provides. The primary causes include:
 
-*   **Weight Loading:** OOM occurs early in startup if the GPU does not have enough memory to hold the model weights at the selected precision and tensor parallelism (TP) degree.
-*   **KV Cache Allocation:** 
-    *   **Insufficient Memory:** The model’s default context length requires more KV cache memory than is available after accounting for weights, activations, and overhead.
-    *   **Memory Fragmentation:** Even if total free memory is sufficient, the PyTorch CUDA memory allocator may fail to find a single, large enough contiguous block of memory for individual per-layer KV cache tensors due to previous temporary allocations during model loading or `torch.compile`.
-*   **CUDA Graph Compilation or Warmup:** The process of capturing CUDA graphs, memory profiling, or sampler warmup requires more memory than is available on the GPU.
-*   **LoRA Adapter Allocation:** LoRA adapter weights consume additional GPU memory. Exceeding the maximum LoRA rank or the number of supported adapter slots can exhaust memory, even if the base model fits.
-*   **Profile Mismatches:** Using a model profile that does not align with your hardware capabilities or configuration.
-
-NIM provides advisory warnings when it estimates that requested memory exceeds available GPU memory, such as when running a model with a long native context on hardware with limited VRAM.",True,1.0,
+*   **Model Profile Mismatch:** The model weights (at the selected precision and tensor parallelism degree) are too large for the GPU.
+*   **Insufficient KV Cache Headroom:** The default context length requires more KV cache memory than is available after accounting for model weights, activations, and overhead.
+*   **Memory Fragmentation:** While total free memory might be sufficient, the PyTorch CUDA memory allocator cannot find a single contiguous memory block large enough for tensor allocations (common during model loading or `torch.compile`).
+*   **LoRA Adapter Allocation:** Loading LoRA adapters requires additional memory beyond the base model weights. Increasing the maximum rank (`--max-lora-rank`) or number of adapters (`--max-loras`) can exceed available capacity.
+*   **Graph Compilation/Warmup:** The process of CUDA graph capture, memory profiling, or sampler warmup can require more memory than is available.
+*   **Initialization Constraints:** Startup happens in phases, and OOM can occur if specific allocations (such as KV cache or graph compilation) fail due to lack of space or configuration settings like `--gpu-memory-utilization` or `NIM_KVCACHE_PERCENT`.",True,1.0,
 10,docs,What is a NIM model profile?,"A NIM model profile is a pre-validated inference configuration that a NIM LLM or VLM container selects at startup.
 
+Each model-specific NIM container contains a ""model manifest,"" which serves as a catalog of these profiles. At container startup, the NIM selects exactly one profile from this manifest, which determines how the inference backend is launched and which model files are downloaded.
+
 ### Key Characteristics:
-*   **Definition:** Each model-specific NIM container contains a ""model manifest,"" which acts as a catalog of one or more profiles.
-*   **Purpose:** The selected profile determines which model files are downloaded and how the inference backend (vLLM or SGLang) is launched.
-*   **Contents:** Each profile is defined by tags for the backend engine, model precision, tensor parallelism (TP) size, pipeline parallelism (PP) size, and LoRA support.
-*   **Naming Convention:** Profiles generally follow a pattern such as `<backend>-<precision>-tp<N>-pp<M>` (e.g., `vllm-bf16-tp4-pp1`).
-
-### How It Works:
-*   **Automatic Selection:** At container startup, the NIM selects exactly one profile from the manifest based on the available hardware.
-*   **Customization:** You can use the `NIM_MODEL_PROFILE` environment variable to pin or select a specific profile by its name or its full profile ID.
-*   **Model-Free NIM:** In model-free NIM, the manifest is generated at runtime based on the model source provided, and the system selects a profile that matches the checkpoint precision and hardware configuration.
-*   **Identification:** You can list available profiles for a given container using the `list-model-profiles` command or by consulting the NIM Metadata API.",True,1.0,
+*   **Definition:** A profile is defined by specific configuration tags, including the inference engine backend (e.g., `vllm` or `sglang`), model precision (e.g., `bf16`, `fp8`, `mxfp4`, `nvfp4`), tensor parallelism size (TP), pipeline parallelism size (PP), and LoRA support.
+*   **Naming Convention:** Profiles follow a standardized naming pattern, such as `<backend>-<precision>-tp<N>-pp<M>`. They may also include additional tags for GPU type, performance variants (e.g., `throughput` or `latency`), or memory requirements.
+*   **Model-Free NIM:** For Model-Free NIM, a manifest is generated at runtime, allowing the NIM to deploy across a wide range of system configurations using both generic and potentially optimized profiles for recognized checkpoints.
+*   **Selection:** NIM automatically selects a profile based on available hardware. Users can also pin a specific profile using its description or full profile ID.",True,1.0,
 11,compound,"Which GPUs is Llama 3.3 70B Instruct verified on, and how do I deploy it with Docker?","Llama 3.3 70B Instruct is verified on the following GPUs:
-*   NVIDIA A100-SXM4-40GB
-*   NVIDIA A100-SXM4-80GB
-*   NVIDIA B200
-*   NVIDIA B300-SXM6-AC
-*   NVIDIA GB200
-*   NVIDIA GB300
-*   NVIDIA GB300-WS
-*   NVIDIA GH200-144G-HBM3e
-*   NVIDIA H100-80GB-HBM3
-*   NVIDIA H100-NVL
-*   NVIDIA H200
-*   NVIDIA H200-NVL
-*   NVIDIA L40S
-*   NVIDIA RTX PRO 4500 (Blackwell Server Edition)
-*   NVIDIA RTX PRO 6000 (Blackwell Server Edition)
 
-### How to Deploy with Docker
-To deploy the NIM image using Docker, you can use the following command structure. Ensure you have your environment variables set appropriately (e.g., `LOCAL_NIM_CACHE`, `NIM_MODEL_PATH`, `NIM_LLM_IMAGE`, `GPU_COUNT`, and any necessary authentication tokens like `HF_TOKEN` or `NGC_API_KEY`):
+* NVIDIA-A100-SXM4-40GB
+* NVIDIA-A100-SXM4-80GB
+* NVIDIA-B200
+* NVIDIA-B300-SXM6-AC
+* NVIDIA-GB200
+* NVIDIA-GB300
+* NVIDIA-GB300-WS
+* NVIDIA-GH200-144G-HBM3e
+* NVIDIA-H100-80GB-HBM3
+* NVIDIA-H100-NVL
+* NVIDIA-H200
+* NVIDIA-H200-NVL
+* NVIDIA-L40S
+* NVIDIA-RTX-PRO-4500-Blackwell-Server-Edition
+* NVIDIA-RTX-PRO-6000-Blackwell-Server-Edition
+
+### Deploying with Docker
+
+To deploy a NIM with Docker, you can use a single-node launch template. Ensure you have your model path, local cache, and necessary environment variables configured. The following is a template command for running the container:
 
 ```bash
 docker run --rm --gpus ""$GPU_COUNT"" --ipc=host --shm-size=32g \
@@ -166,116 +158,100 @@ docker run --rm --gpus ""$GPU_COUNT"" --ipc=host --shm-size=32g \
   nim-serve
 ```
 
-**Key points for deployment:**
-*   **Model Source:** For Llama 3.3 70B Instruct via NGC, the model path is `ngc://nim/meta/llama-3.3-70b-instruct:hf`.
-*   **Profiles:** You can select a model profile by setting the `NIM_MODEL_PROFILE` environment variable to `""default""`, a specific profile ID, or a profile description (e.g., `vllm-bf16-tp1-pp1`). Use `list-model-profiles` within the container to discover available profiles.
-*   **Verification:** Once the container is running, wait for the readiness check to return HTTP 200:
-    ```bash
-    curl -f http://localhost:8000/v1/health/ready
-    ```
-*   **Configuration:** Refer to the [Advanced Configuration](/nim/large-language-models/2.1.7/reference/advanced-configuration) section in the documentation for details on overriding defaults using `NIM_PASSTHROUGH_ARGS` or other environment variables.",True,1.0,
-12,compound,"Which precisions does Llama 3.1 8B Instruct support, and how do I select a specific model profile?","Llama 3.1 8B Instruct supports the following precisions:
-* **BF16**
-* **FP8**
-* **NVFP4**
+**Key Configuration Details:**
+* **Model Profiles:** You can select a model profile by setting the `NIM_MODEL_PROFILE` environment variable to `""default""`, a specific 64-character Profile ID, or a profile description (e.g., `vllm-bf16-tp1-pp1`).
+* **Model Sources:** When using model-free NIM, you can pull models from sources like Hugging Face (`hf://`), NGC (`ngc://`), or local directories. For Llama 3.3 70B Instruct, a common example URI for NGC is `ngc://nim/meta/llama-3.3-70b-instruct:hf`.
+* **Verification:** After launching the container, you can check its status using:
+  ```bash
+  curl -f http://localhost:8000/v1/health/ready
+  curl -s http://localhost:8000/v1/models
+  ```",True,1.0,
+12,compound,"Which precisions does Llama 3.1 8B Instruct support, and how do I select a specific model profile?","Llama 3.1 8B Instruct supports the following precisions: **BF16**, **FP8**, and **NVFP4**.
 
-### Selecting a Specific Model Profile
-To select a specific model profile, you must set the `NIM_MODEL_PROFILE` environment variable. You can provide either the full profile description or the 64-character profile ID for your specific hardware configuration.
+### How to Select a Model Profile
+To select a specific model profile, you use the `NIM_MODEL_PROFILE` environment variable at container startup. 
 
-**How to find and use profiles:**
-1. **Identify your profile:** You can list available profiles for a container by using the `list-model-profiles` command.
-2. **Review documentation:** Refer to the Support Matrix for NIMs to find pre-validated profile IDs for your hardware.
-3. **Set the environment variable:** Configure `NIM_MODEL_PROFILE` with the chosen ID or description before starting the container.
+* **Identify the profile:** You can specify the profile using its full profile ID (a 64-character string) or its full profile description (e.g., `<backend>-<precision>-tp<N>-pp<M>`).
+* **List available profiles:** Before deploying, you can inspect the available profiles for an image by using the `list-model-profiles` command within the container or by using the [NIM Metadata API](https://docs.nvidia.com/nim/metadata-api/about/overview).
+* **Configuration:** Set the `NIM_MODEL_PROFILE` environment variable in your deployment command (such as `docker run`) to the chosen ID or description.
 
-NIM selects exactly one profile from the model manifest at container startup, which determines how the inference backend is launched and which model files are downloaded. If you provide a generic name instead of a specific profile description or ID, the container may fail to start.",True,1.0,
-13,compound,"Which models support FP8 precision, and what does that mean for deployment?","The following NVIDIA NIM models support FP8 precision:
+For more detailed guidance on profile naming conventions and inspection steps, refer to the documentation on [Model Profiles and Selection](/nim/large-language-models/2.1.7/deployment/model-profiles-and-selection).",True,1.0,
+13,compound,"Which models support FP8 precision, and what does that mean for deployment?","The following 15 models currently support FP8 precision:
 
-*   **LLMs:**
-    *   `llama-3.1-70b-instruct`
-    *   `llama-3.1-8b-instruct`
-    *   `llama-3.3-70b-instruct`
-    *   `llama-3.3-nemotron-super-49b-v1.5`
-    *   `nemotron-3-nano`
-    *   `nemotron-3-super-120b-a12b`
-
-*   **VLMs:**
-    *   `deepseek-v4.1-flash`
-    *   `mistral-small-4-119b-2603`
-    *   `nemotron-3-nano-omni-30b-a3b-reasoning`
-    *   `qwen3.5-122b-a10b`
-    *   `qwen3.5-397b-a17b`
-    *   `qwen3.8-27b`
-
-Other models, such as `glm-5.2`, `gpt-oss-120b`, `gpt-oss-20b`, `Beam-1.0-501B-A23B`, and `MiniMax M3.1 Flash`, also support FP8 configurations as detailed in the NIM documentation.
-
-Regarding what FP8 means for deployment:
-*   **Throughput:** Several deployment profiles utilize FP8 for optimized throughput. For example, specific throughput profiles for models like `mistral-small-4-119b-2603` use an FP8 KV cache.
-*   **Deployment Configuration:** Deployment requirements can be model-specific. For example, `Qwen/Qwen3.8-2.4T-A95B-FP8` requires Kubernetes and a multi-node configuration (four GB300-NVL72 nodes) to support its FP8 deployment.
-*   **Serving Recipes:** Some models, such as `Beam-1.0-501B-A23B` and `MiniMax M3.1 Flash`, are served via model-free NIM containers where you must select a matching FP8 serving recipe based on your GPU and desired topology.",True,1.0,
-14,compound,"Which models need at least 8 GPUs, and what does the documentation say about multi-node deployment?","The following models support or are offered with a configuration requiring at least 8 GPUs:
-
+*   **deepseek-v4-flash-0731**
 *   **deepseek-v4-pro-0813**
 *   **glm-5.2**
-*   **gpt-oss-120b**
-*   **gpt-oss-20b**
 *   **llama-3.1-70b-instruct**
+*   **llama-3.1-8b-instruct**
 *   **llama-3.3-70b-instruct**
 *   **llama-3.3-nemotron-super-49b-v1.5**
-*   **nemotron-3.5-lightning**
 *   **nemotron-3-nano**
 *   **nemotron-3-super-120b-a12b**
-*   **nemotron-3-ultra-550b-a55b**
 *   **deepseek-v4.1-flash**
-*   **Inkling**
-*   **inkling-small**
-*   **kimi-k2.6**
 *   **mistral-small-4-119b-2603**
-*   **nemotron-3.5-super-vl-120b-a12b**
+*   **nemotron-3-nano-omni-30b-a3b-reasoning**
 *   **qwen3.5-122b-a10b**
 *   **qwen3.5-397b-a17b**
+*   **qwen3.8-27b**
+
+### What FP8 means for deployment
+
+For NVIDIA NIM deployment, FP8 (8-bit floating point) is a quantization format used to optimize inference. When deploying a NIM, the following considerations apply:
+
+*   **Profile Selection:** A model profile is a pre-validated inference configuration that the NIM selects at startup. These profiles include tags for backend engines (e.g., vLLM, SGLang), precision, and parallelism. You may see profiles named using the convention `<backend>-fp8-tp<N>-pp<M>`. The NIM automatically selects an appropriate profile based on your available hardware, or you can pin a specific profile using `NIM_MODEL_PROFILE`.
+*   **Automatic Matching:** The NIM checks the `config.json` (or `hf_quant_config.json`) of your model checkpoint to determine its precision. It filters available profiles to keep only those that match the checkpoint's precision. If your checkpoint uses FP8, the NIM will prioritize FP8-specific profiles. 
+*   **Throughput and Memory:** Quantization formats like FP8 are often used in ""throughput-optimized"" profiles. For example, some configurations may use FP8 specifically for the KV cache to improve performance while using other precisions for model weights, or deploy entirely in FP8 to reduce memory footprint and increase inference speed compared to higher-precision formats like BF16.
+*   **Validation:** Because every model-specific NIM container ships with a manifest of pre-validated profiles, using FP8 ensures you are running a configuration that has been tested by NVIDIA for that specific model on supported hardware. 
+
+To see which specific profiles are available for a container version, you can use the `list-model-profiles` utility or the NIM Metadata API.",True,1.0,
+14,compound,"Which models need at least 8 GPUs, and what does the documentation say about multi-node deployment?","Based on the available data, the model **deepseek-v4-pro-0813** is the only one identified as requiring at least 8 GPUs.
 
 ### Multi-Node Deployment
-The documentation for multi-node NIM deployment states the following:
+According to the documentation, multi-node deployments are used for very large models that exceed the capacity of a single node. NIM uses Ray to form a cluster and either vLLM or SGLang to manage inference across nodes using Pipeline Parallelism (PP) and Tensor Parallelism (TP).
 
-*   **Use Case**: Multi-node deployment is used when a model exceeds the GPU capacity of a single node.
-*   **Architecture**: NIM uses a leader/worker model supported by [Ray](https://docs.ray.io/). The leader pod manages the inference server (vLLM or SGLang) and model downloads, while worker pods join the Ray cluster to provide additional GPU resources.
-*   **Parallelism**:
-    *   **Pipeline Parallelism (PP)**: Splits model stages across nodes.
-    *   **Tensor Parallelism (TP)**: Splits model layers across GPUs.
-    *   Configurations typically set the tensor-parallel size to the number of GPUs per node and the pipeline-parallel size to the number of nodes.
-    *   Multi-node tensor parallelism (where one TP group spans multiple nodes) is also possible but requires high-bandwidth, low-latency interconnects (e.g., InfiniBand with RDMA).
-*   **Deployment**: NIM can be deployed via the NIM Operator (recommended for automation) or Helm. 
-*   **Requirements and Best Practices**:
-    *   **Shared Storage**: A Persistent Volume Claim (PVC) with `ReadWriteMany` access mode is strongly recommended so the leader can download the model once and share it with workers.
-    *   **Networking**: High-speed networking (InfiniBand or RoCE) is recommended for optimal performance.
-    *   **Logging**: Structured (JSON) logging must be disabled (`model.jsonLogging=false`) because Ray worker processes cannot import the NIM JSON log formatter.
-    *   **Environment**: Leader and worker pods must use the same NIM container image.
-    *   **Resource Requirements**: Ensure nodes have sufficient GPU resources to satisfy the total requirements of the chosen tensor and pipeline parallelism settings.",True,0.93,"The following models support or are offered with a configuration requiring at least 8 GPUs: deepseek-v4-pro-0813, glm-5.2, gpt-oss-120b, gpt-oss-20b, llama-3.1-70b-instruct, llama-3.3-70b-instruct, llama-3.3-nemotron-super-49b-v1.5, nemotron-3.5-lightning, nemotron-3-nano, nemotron-3-super-120b-a12b, nemotron-3-ultra-550b-a55b, deepseek-v4.1-flash, Inkling, inkling-small, kimi-k2.6, mistral-small-4-119b-2603, nemotron-3.5-super-vl-120b-a12b, qwen3.5-122b-a10b, qwen3.5-397b-a17b."
-15,compound,"Is there a model verified on the L40S GPU, and what's the simplest way to deploy it?","There are several models verified on the **L40S** GPU:
+Key aspects of multi-node deployment include:
 
-*   **LLMs:**
-    *   `gpt-oss-120b`
-    *   `gpt-oss-20b`
-    *   `llama-3.1-70b-instruct`
-    *   `llama-3.1-8b-instruct`
-    *   `llama-3.3-70b-instruct`
-    *   `llama-3.3-nemotron-super-49b-v1.5`
-    *   `nemotron-3.5-lightning`
-    *   `nemotron-3-nano`
-    *   `nemotron-3-super-120b-a12b`
-    *   `riva-translate-4b-instruct-v2`
-*   **VLMs:**
-    *   `gemma-4-26b-a4b-it`
-    *   `gemma-4-31b-it`
-    *   `muse-glimmer`
-    *   `nemotron-3.5-content-safety`
-    *   `nemotron-3-nano-omni-30b-a3b-reasoning`
-    *   `nemotron-parse-v2.0`
-    *   `qwen3.5-122b-a10b`
-    *   `qwen3.8-27b`
+*   **Architecture:** It uses a leader/worker model. The leader node forms the Ray head and launches the inference server, while worker nodes provide GPU resources.
+*   **Parallelism Strategies:** 
+    *   **Pipeline Parallelism (PP):** Splits model stages across nodes.
+    *   **Tensor Parallelism (TP):** Splits model layers across GPUs. Multi-node TP requires high-bandwidth, low-latency interconnects (such as InfiniBand or RoCE) for acceptable performance.
+*   **Deployment Methods:**
+    *   **NIM Operator:** Provides an automated experience, managing the `NIMService` custom resource, leader/worker pods, networking, and storage.
+    *   **Helm Charts:** Supports multi-node deployments via the `LeaderWorkerSet` CRD. Requires specific configuration of `multiNode` values (e.g., `enabled: true`, `workers`, `tensorParallelSize`, `pipelineParallelSize`).
+*   **Storage and Networking:** Shared storage (PVC with `ReadWriteMany` access) is strongly recommended for multi-node deployments so the leader can download the model once.
+*   **Important Constraints:**
+    *   **JSON Logging:** Must be disabled (`model.jsonLogging=false`) because Ray worker processes cannot use the NIM JSON log formatter.
+    *   **Setup:** Requires installing the `LeaderWorkerSet` CRD and ensuring GPU nodes are uniform across the cluster.",True,1.0,
+15,compound,"Is there a model verified on the L40S GPU, and what's the simplest way to deploy it?","There are several models verified for use on the **L40S** GPU, including:
 
-Regarding the ""simplest way to deploy,"" the documentation does not explicitly define one single method as the ""simplest."" However, it provides several deployment paths based on your infrastructure requirements:
+*   `gpt-oss-120b`
+*   `gpt-oss-20b`
+*   `llama-3.1-70b-instruct`
+*   `llama-3.1-8b-instruct`
+*   `llama-3.3-70b-instruct`
+*   `llama-3.3-nemotron-super-49b-v1.5`
+*   `nemotron-3.5-lightning`
+*   `nemotron-3-nano`
+*   `nemotron-3-super-120b-a12b`
+*   `riva-translate-4b-instruct-v2`
+*   `gemma-4-26b-a4b-it`
+*   `gemma-4-31b-it`
+*   `muse-glimmer`
+*   `nemotron-3.5-content-safety`
+*   `nemotron-3-nano-omni-30b-a3b-reasoning`
+*   `nemotron-parse-v2.0`
+*   `qwen3.5-122b-a10b`
+*   `qwen3.8-27b`
 
-*   **Kubernetes (NIM Operator):** Recommended for managing the NIM lifecycle (deployment, scaling, model caching, and health monitoring) in Kubernetes environments using custom resources like `NIMCache` and `NIMService`.
-*   **Run:ai:** Allows you to create inference workloads, optionally attach LoRA adapters, and manage service readiness through a UI-based workflow for inference.
-*   **General Container Deployment:** You can also pull and run NIM containers directly. Depending on the container type and model source, this may require an NVIDIA Developer Program membership or an NVIDIA AI Enterprise license, and optionally an NGC Personal API key (required for Production Branch models or NIMs released prior to version 2.0.10).",True,1.0,
+### Simplest Ways to Deploy
+Depending on your environment, the documentation identifies two primary ways to deploy NVIDIA NIMs:
+
+1.  **Kubernetes (using the NVIDIA NIM Operator):** 
+    The NIM Operator is recommended for production-scale, repeatable deployments on Kubernetes. It manages the lifecycle of NIMs, including scaling, health monitoring, and model artifact caching. Key resources include:
+    *   **NIMCache:** Manages persistent model storage to avoid re-downloading artifacts across pod restarts.
+    *   **NIMService:** Handles pod creation, health probes, and service exposure.
+
+2.  **Run:ai:**
+    If you are using the Run:ai platform, you can deploy inference workloads directly through the UI. The process involves creating an inference workload, selecting ""NVIDIA NIM"" as the inference type, configuring the required GPU count, and verifying readiness via the `/v1/health/ready` endpoint.
+
+For detailed installation and setup instructions, refer to the [NVIDIA NIM Operator](https://github.com/NVIDIA/k8s-nim-operator) documentation or the [Run:ai documentation](https://run-ai-docs.nvidia.com/).",True,1.0,
