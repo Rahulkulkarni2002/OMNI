@@ -6,8 +6,12 @@ Omni answers questions about deploying NVIDIA NIM by combining two kinds of data
 
 **Evaluation:** retrieval finds the right docs page in the top 5 for 34 of 35 test queries; on 15 end-to-end questions, 15/15 completed with faithfulness 1.00 (LLM judge, claim by claim), and the list answers I can check against the catalog are all correct. See [Evaluation](#evaluation) for what these do and do not measure.
 
-**Example question:** *"Which precisions does Llama 3.1 8B Instruct support, and how do I select a specific model profile?"*
-The agent looks the model up in the catalog, searches the docs for profile selection, and returns one answer with its sources and the reasoning steps it took.
+**Example question:** *"What precision does Nemotron 3 Ultra 550B support?"*
+The agent looks the model up in the catalog and answers from that row: BF16 and NVFP4 (NVFP4 only for the NVL72 variant). For questions that also need the documentation, such as *"Which precisions does Llama 3.1 8B Instruct support, and how do I select a specific model profile?"*, it calls both tools and lists its sources.
+
+![Omni chat: a catalog question with the agent's reasoning step and answer, and the model catalog chart in the sidebar](docs/omni_demo.png)
+
+*The Streamlit chat. The sidebar chart and the answer both come from the catalog generated from NVIDIA's Support Matrix.*
 
 ## Architecture
 
