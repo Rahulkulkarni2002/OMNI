@@ -1,6 +1,9 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
+import time
+
 from agent import run_agent
+from trajectory_log import log_trajectory
 
 app = FastAPI()
 
@@ -32,7 +35,9 @@ async def root():
 
 @app.post("/ask", response_model=AnswerResponse)
 async def ask(request: QuestionRequest):
+    started = time.time()
     result = run_agent(request.question)
+    log_trajectory(request.question, result, time.time() - started)
     return AnswerResponse(
         answer=result["answer"],
         sources=[Source(**s) for s in result["sources"]],
