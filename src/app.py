@@ -38,7 +38,7 @@ with st.sidebar:
         fig.update_traces(marker_color="#3b6ea5", hovertemplate="%{y}: %{x} models<extra></extra>")
         fig.update_layout(height=520, margin=dict(l=0, r=10, t=10, b=0), showlegend=False)
         fig.update_yaxes(automargin=True)
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
     except Exception as e:  # the chat must still work if the chart cannot be drawn
         st.caption(f"Catalog chart unavailable ({e}).")
 
