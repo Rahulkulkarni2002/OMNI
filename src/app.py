@@ -1,12 +1,14 @@
+import os
 import streamlit as st
 import requests
 import time
 
 st.set_page_config(page_title="Omni — NVIDIA NIM Assistant", page_icon="🤖")
 st.title("Omni")
-st.caption("Ask about NVIDIA NIM & Triton deployment, models, and GPU requirements")
+st.caption("Ask about NVIDIA NIM deployment, models, and GPU requirements")
 
-API_URL = "http://localhost:8000/ask"
+# Backend address; set OMNI_API_URL if the backend runs on another port
+API_URL = os.getenv("OMNI_API_URL", "http://localhost:8000/ask")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -31,7 +33,7 @@ if question := st.chat_input("Ask a question..."):
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
             try:
-                response = requests.post(API_URL, json={"question": question}, timeout=90)
+                response = requests.post(API_URL, json={"question": question}, timeout=300)  # the agent retries slow Gemini calls
                 response.raise_for_status()
                 data = response.json()
                 answer = data["answer"]

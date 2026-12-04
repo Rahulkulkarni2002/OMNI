@@ -83,11 +83,13 @@ async def pick_page_suffix(session, key):
 
 
 def clean_markdown(md):
-    """Drop the note lines the site adds at the top of every Markdown page."""
+    """Drop the site boilerplate at the top of every Markdown page (a list of docs
+    versions and notes) by starting the page at its first '# ' title line."""
     lines = md.split("\n")
-    while lines and (not lines[0].strip() or lines[0].startswith("> For ")):
-        lines.pop(0)
-    return "\n".join(lines).strip()
+    for i, line in enumerate(lines):
+        if line.startswith("# "):
+            return "\n".join(lines[i:]).strip()
+    return md.strip()  # no title found: keep the page as it is
 
 
 async def fetch_and_extract(session, doc, suffix):

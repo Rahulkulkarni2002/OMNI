@@ -42,4 +42,6 @@ async def ask(request: QuestionRequest):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    import os
+    # Port 8000 by default; set OMNI_PORT to use another one (e.g. when 8000 is taken)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("OMNI_PORT", "8000")))

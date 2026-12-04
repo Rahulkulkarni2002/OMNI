@@ -1,4 +1,5 @@
 import os
+import time
 import psycopg2
 from dotenv import load_dotenv
 from google import genai
@@ -14,10 +15,10 @@ client = genai.Client(
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 SYSTEM_INSTRUCTION = (
-    "You are Omni, an assistant for NVIDIA NIM and Triton. "
+    "You are Omni, an assistant for NVIDIA NIM for LLMs and VLMs. "
     # --- which tool to call ---
-    "IMPORTANT: If the question mentions a specific model name, GPU, VRAM, memory, "
-    "or precision requirement, you MUST call query_model_catalog first, even if you "
+    "IMPORTANT: If the question mentions a specific model name, GPU, GPU count, "
+    "LoRA or precision, you MUST call query_model_catalog first, even if you "
     "also plan to call search_documentation. Do not skip this tool for model-specific questions. "
     "Use search_documentation for conceptual or how-to questions, including 'what does X mean' questions. "
     "When in doubt, call BOTH tools rather than guessing which one is needed. "
@@ -32,6 +33,23 @@ SYSTEM_INSTRUCTION = (
 )
 
 
+def generate_with_retry(contents, config, attempts=3, wait_seconds=4):
+    """Call Gemini, retrying when the free tier times out or is overloaded (503).
+    One slow call should not fail the whole question."""
+    for attempt in range(attempts):
+        try:
+            return client.models.generate_content(
+                model="gemini-3.1-flash-lite",
+                contents=contents,
+                config=config,
+            )
+        except Exception as e:
+            if attempt == attempts - 1:
+                raise
+            print(f"Gemini call failed ({type(e).__name__}); retrying in {wait_seconds}s...")
+            time.sleep(wait_seconds)
+
+
 def run_agent(question: str, max_turns: int = 5) -> dict:
     """Runs the full ReAct loop for one question. Returns answer, sources, reasoning,
     and the raw retrieved context text (needed for evaluation)."""
@@ -40,7 +58,7 @@ def run_agent(question: str, max_turns: int = 5) -> dict:
     retrieved_contexts = []  # raw text chunks, for evaluation
 
     def search_documentation(query: str) -> str:
-        """Search NVIDIA NIM/Triton documentation for explanations, concepts, or how-to steps.
+        """Search NVIDIA NIM documentation for explanations, concepts, or how-to steps.
 
         Args:
             query: The question or topic to search for in the documentation.
@@ -59,12 +77,13 @@ def run_agent(question: str, max_turns: int = 5) -> dict:
         return "\n\n---\n\n".join(f"[{c['title']}]\n{c['text']}" for c in chunks)
 
     def query_model_catalog(model_name: str = None, required_gpu: str = None) -> str:
-        """Query structured facts about NIM-supported models: required GPU, VRAM, precision, deployment type.
+        """Query structured facts about NIM-supported models from NVIDIA's Support Matrix:
+        supported precisions, GPU counts (tensor-parallel sizes), LoRA support and verified GPUs.
         Use this for specific model/GPU facts, not general explanations.
 
         Args:
-            model_name: Optional partial model name to filter by (e.g. "Llama").
-            required_gpu: Optional GPU name to filter by (e.g. "H100").
+            model_name: Optional partial model name to filter by (e.g. "Llama 3.3 70B").
+            required_gpu: Optional GPU name to filter by (e.g. "H100"); returns models verified on it.
         """
         result = _query_model_catalog(model_name=model_name, required_gpu=required_gpu)
         retrieved_contexts.append(result)
@@ -85,11 +104,7 @@ def run_agent(question: str, max_turns: int = 5) -> dict:
     final_answer = "I couldn't determine an answer within the allowed reasoning steps."
 
     for turn in range(max_turns):
-        response = client.models.generate_content(
-            model="gemini-3.1-flash-lite",
-            contents=contents,
-            config=config,
-        )
+        response = generate_with_retry(contents, config)
 
         if not response.function_calls:
             final_answer = response.text
