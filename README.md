@@ -227,3 +227,11 @@ This code is published for viewing and evaluation only (for example by
 recruiters and hiring managers). No permission is granted to copy, modify,
 distribute or use it, in whole or in part, without the author's written
 permission.
+
+## NVIDIA documentation and trademarks
+
+Omni is an independent, personal learning project. It is not affiliated with, sponsored by or endorsed by NVIDIA.
+
+The files in `data/raw_docs/` and `data/model_catalog/` contain text and data taken from NVIDIA's public NIM documentation (https://docs.nvidia.com/nim/). That material belongs to NVIDIA and is included here only so the project can be run and evaluated. The copyright notice above covers my code only, not NVIDIA's documentation. NVIDIA, NIM and the model and product names mentioned are trademarks of their respective owners.
+
+Omni's copy of the documentation can be out of date. For anything that matters, use NVIDIA's own documentation.
