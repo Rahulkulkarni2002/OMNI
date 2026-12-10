@@ -52,6 +52,13 @@ def generate_with_retry(contents, config, attempts=3, wait_seconds=4):
             time.sleep(wait_seconds)
 
 
+# Shown under "Sources" when an answer used the model catalog (the catalog is built from this page)
+CATALOG_SOURCE = {
+    "title": "Support Matrix (model catalog)",
+    "url": "https://docs.nvidia.com/nim/large-language-models/latest/reference/support-matrix.html",
+}
+
+
 def run_agent(question: str, max_turns: int = 5) -> dict:
     """Runs the full ReAct loop for one question. Returns answer, sources, reasoning,
     and the raw retrieved context text (needed for evaluation)."""
@@ -98,6 +105,9 @@ def run_agent(question: str, max_turns: int = 5) -> dict:
             needs_at_least_gpus=needs_at_least_gpus, offers_gpu_count=offers_gpu_count,
         )
         retrieved_contexts.append(result)
+        # Catalog rows come from NVIDIA's Support Matrix, so list that page as the source
+        if not result.startswith("No models") and all(s["url"] != CATALOG_SOURCE["url"] for s in sources):
+            sources.append(dict(CATALOG_SOURCE))
         return result
 
     tool_functions = {
