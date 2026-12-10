@@ -220,3 +220,9 @@ __marimo__/
 
 # Omni: logged questions and answers
 data/logs/
+
+# Personal study files kept in the project folder, not part of the repo
+Omni_full_video.mp4
+Omni_demo_short.mp4
+Omni by Structure 25 Pieces.pdf
+omni_full_flow_with_arrows.png
