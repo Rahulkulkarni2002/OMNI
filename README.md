@@ -131,7 +131,7 @@ I wrote `src/audit_ingest.py` to check whether Omni holds everything in the docs
 | | Before | After |
 |---|---|---|
 | Pages | 51 saved, covering 50 of the 62 pages in the live index (12 missing; 1 saved page since removed upstream) | 62 of 62 |
-| Pages with under 90% of the live page's words | 47 of 48 compared | re-run `audit_ingest.py` to confirm |
+| Pages with under 90% of the live page's words | 47 of 48 compared | not recorded here; run `audit_ingest.py` for the current figure |
 | Chunks | 211 | 373 (353 after the site boilerplate was stripped in Dec 2026) |
 | Database vs chunk file | match, no stale rows | match, no stale rows |
 
@@ -170,7 +170,7 @@ git clone https://github.com/Rahulkulkarni2002/OMNI.git && cd OMNI
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
-docker compose up -d        # pgvector/pgvector:pg16 as container "omni_db"
+docker compose up -d db     # database only: pgvector/pgvector:pg16 as container "omni_db"
 ```
 
 Create a `.env` file in the project root (it is git-ignored):
