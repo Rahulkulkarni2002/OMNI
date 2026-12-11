@@ -56,7 +56,7 @@ Postgres + pgvector (Docker)
 
 ### Retrieval
 
-`src/eval_retrieval.py` runs 35 queries, each paired with the docs page that should answer it (`retrieval_questions.json`), and checks whether a chunk from that page is in the top 5. No LLM is involved, so the result is the same on every run.
+`src/eval_retrieval_docs.py` runs 35 queries, each paired with the docs page that should answer it (`retrieval_questions.json`), and checks whether a chunk from that page is in the top 5. No LLM is involved, so the result is the same on every run.
 
 | Search | Right page in top 5 | Right page ranked first | MRR |
 |---|---|---|---|
@@ -84,7 +84,7 @@ What each step showed:
 - **SQL filters.** With filters only for model name and GPU, questions like "which models support FP8?" made the LLM pick rows out of all 33 itself, and it slipped (13 of 15 in one run, 19 models where 1 was right in another). The tool now filters by precision and GPU count in SQL and returns only the matching rows.
 - **The filter bug.** The first version of those filters returned nothing for two questions, so the agent told the user that no models are verified on the L40S GPU (18 are). The cause, visible once the evaluation recorded tool arguments: the LLM filled unused filters with `0` and empty strings. The tool now treats those as "no filter". **That broken run still scored 0.99 on faithfulness**; only the check against the catalog caught it.
 
-`src/eval_correctness.py` automates this check: it computes the expected answer from the catalog for the 10 questions that have one and compares it with what the agent said, with no LLM involved. Current run: **10 of 10 correct**. (The earlier rows in the table above were checked by hand on fewer answers.) Seven of those checks in detail:
+`src/eval_correctness_catalog.py` automates this check: it computes the expected answer from the catalog for the 10 questions that have one and compares it with what the agent said, with no LLM involved. Current run: **10 of 10 correct**. (The earlier rows in the table above were checked by hand on fewer answers.) Seven of those checks in detail:
 
 | Question | Expected (from the catalog) | Agent's answer |
 |---|---|---|
@@ -100,13 +100,16 @@ What each step showed:
 
 The checks above left two gaps: the catalog tool was only tested through the final answer, and docs answers had no correctness check. Both now have a first version, with no LLM involved.
 
-| | Check on the tool alone | Check on the final answer |
-|---|---|---|
-| Docs search | `eval_retrieval.py`: 34 of 35 | `eval_docs_correctness.py`: 7 of 8 |
-| Catalog | `eval_catalog_tool.py`: 12 of 12 | `eval_correctness.py`: 10 of 10 |
+All the checks in one place, grouped by what they test:
 
-- **`src/eval_catalog_tool.py`** calls the catalog tool directly with 12 fixed sets of filters (by name, GPU, precision, GPU count, combinations, the empty-and-zero filters from the old bug, and a model that does not exist) and compares the models it returns with the ones worked out from the CSV in plain Python. Result: **12 of 12**. When an answer is wrong, this shows whether the tool or the LLM made the mistake.
-- **`src/eval_docs_correctness.py`** checks docs answers against `docs_answer_key.json`: for each question, a few key facts from the docs page that the answer must contain, and claims the page contradicts. Result on the Dec 3 answers: **7 of 8**. The miss is "What are the system prerequisites for deploying NIM?": the answer says an NGC Personal API key is required, while the Prerequisites page says it is not required for most NIMs. The search had returned an FAQ chunk that says to use a key, not that section, so **the answer scored 1.00 on faithfulness and is still wrong**. It is not fixed yet.
+| What is tested | Docs search | Catalog |
+|---|---|---|
+| **1. Retrieval:** did the tool bring back the right thing? | 34 of 35 (`eval_retrieval_docs.py`) | 12 of 12 (`eval_retrieval_catalog.py`) |
+| **2. Faithfulness:** does the answer stick to what the tools returned? | 1.00 on 15 questions, both tools together (`evaluate.py`) | |
+| **3. Correctness:** is the final answer right? | 7 of 8 (`eval_correctness_docs.py`) | 10 of 10 (`eval_correctness_catalog.py`) |
+
+- **`src/eval_retrieval_catalog.py`** calls the catalog tool directly with 12 fixed sets of filters (by name, GPU, precision, GPU count, combinations, the empty-and-zero filters from the old bug, and a model that does not exist) and compares the models it returns with the ones worked out from the CSV in plain Python. Result: **12 of 12**. When an answer is wrong, this shows whether the tool or the LLM made the mistake.
+- **`src/eval_correctness_docs.py`** checks docs answers against `docs_answer_key.json`: for each question, a few key facts from the docs page that the answer must contain, and claims the page contradicts. Result on the Dec 3 answers: **7 of 8**. The miss is "What are the system prerequisites for deploying NIM?": the answer says an NGC Personal API key is required, while the Prerequisites page says it is not required for most NIMs. The search had returned an FAQ chunk that says to use a key, not that section, so **the answer scored 1.00 on faithfulness and is still wrong**. It is not fixed yet.
 
 Caveats: the answer key was written after the answers were known, so 7 of 8 is a first version and not a strict test. It checks that key facts are present and one known wrong claim is absent; it does not prove every sentence. The docs parts of two compound questions ("what does that mean for deployment", "simplest way to deploy") are left out because they have no single checkable answer.
 
@@ -155,8 +158,8 @@ The "before" gap has two causes that this check cannot separate: the docs had ch
 
 - **Catalog scope.** The catalog covers the 33 model-specific NIMs in the Support Matrix, not the models validated for model-free NIM or the legacy 1.x list. It has no VRAM figures, because the Support Matrix does not publish them per model. "Smallest GPU count listed" is the smallest tensor-parallel size in the tables, not a guarantee for every GPU.
 - **Refusal is incomplete.** Grounding rules stopped the agent from adding outside knowledge, but it still does not always say when a term in the question is missing from the docs or catalog.
-- **One docs answer is wrong.** The prerequisites answer says an NGC Personal API key is required; the docs say it is not required for most NIMs. Found by `eval_docs_correctness.py`, not fixed yet.
-- **The docs answer check is a first version.** It covers 8 questions with a short answer key written after the answers were known. The catalog check (`eval_correctness.py`, 10 questions) computes its expected answers and is exact.
+- **One docs answer is wrong.** The prerequisites answer says an NGC Personal API key is required; the docs say it is not required for most NIMs. Found by `eval_correctness_docs.py`, not fixed yet.
+- **The docs answer check is a first version.** It covers 8 questions with a short answer key written after the answers were known. The catalog check (`eval_correctness_catalog.py`, 10 questions) computes its expected answers and is exact.
 - **Chunking is by line and word count,** not by heading. Very long single lines (wide table rows) can exceed the target size.
 - **Upstream flakiness.** The Gemini free tier times out at busy hours; the evaluation retries.
 
@@ -204,11 +207,11 @@ python build_catalog.py      # model catalog from the Support Matrix page
 python audit_ingest.py --db  # optional: verify pages, content and database against the live docs
 python load_catalog.py
 python diagnose.py          # checks Postgres, embeddings and Gemini
-python eval_retrieval.py    # optional: retrieval hit rate, no LLM needed
+python eval_retrieval_docs.py    # optional: retrieval hit rate, no LLM needed
 python evaluate.py          # optional: end-to-end faithfulness (calls Gemini)
-python eval_correctness.py  # optional: checks those answers against the catalog
-python eval_docs_correctness.py  # optional: checks the docs answers against the answer key
-python eval_catalog_tool.py # optional: checks the catalog tool on its own, no LLM needed
+python eval_correctness_catalog.py  # optional: checks those answers against the catalog
+python eval_correctness_docs.py  # optional: checks the docs answers against the answer key
+python eval_retrieval_catalog.py # optional: checks the catalog tool on its own, no LLM needed
 python main.py              # terminal 1: API on :8000
 streamlit run app.py        # terminal 2: UI on :8501
 ```

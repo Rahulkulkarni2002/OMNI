@@ -5,11 +5,11 @@ works out the expected answer from data/model_catalog/model_catalog.csv and comp
 with what the agent said (the answers saved by evaluate.py in eval_raw_results.json).
 No LLM is involved, so the result is exact and repeatable.
 
-It covers the catalog part of 10 of the 15 questions. The 5 docs-only questions have no
-computable expected answer and are not checked here.
+It covers the catalog part of 10 of the 15 questions. Docs answers have no computable
+expected answer; eval_correctness_docs.py checks those against an answer key.
 
 Run from src/ (after evaluate.py):
-    python eval_correctness.py
+    python eval_correctness_catalog.py
 """
 import csv
 import json
@@ -92,7 +92,7 @@ def main():
         passed += ok
         print(f"[{qid:>2}] {'PASS' if ok else 'FAIL'}  {label}: {detail}")
     print(f"\nCorrect: {passed}/{len(CHECKS)} catalog-checkable answers "
-          f"({len(ANSWERS) - len(CHECKS)} docs-only questions are not checked for correctness)")
+          f"(docs answers are checked by eval_correctness_docs.py)")
 
 
 if __name__ == "__main__":

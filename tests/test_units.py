@@ -8,7 +8,7 @@ os.chdir(SRC)  # the scripts use paths relative to src/
 
 import build_catalog  # noqa: E402
 import chunk  # noqa: E402
-import eval_correctness  # noqa: E402
+import eval_correctness_catalog  # noqa: E402
 import ingest  # noqa: E402
 
 
@@ -75,10 +75,10 @@ def test_catalog_row_is_parsed_from_a_support_matrix_section():
 
 
 def test_longer_model_names_are_matched_first():
-    found = eval_correctness.models_mentioned("Only inkling-small is listed here.")
+    found = eval_correctness_catalog.models_mentioned("Only inkling-small is listed here.")
     assert "inkling-small" in found and "Inkling" not in found
 
 
 def test_number_check_handles_sentence_endings():
-    assert eval_correctness.check_number("The smallest count is 2.", 2)[0]
-    assert not eval_correctness.check_number("It needs 2.5 units.", 2)[0]
+    assert eval_correctness_catalog.check_number("The smallest count is 2.", 2)[0]
+    assert not eval_correctness_catalog.check_number("It needs 2.5 units.", 2)[0]

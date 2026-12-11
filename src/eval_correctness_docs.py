@@ -1,6 +1,6 @@
 """Check the DOCS part of the answers for correctness, with an answer key.
 
-eval_correctness.py can compute the right answer from the catalog. Docs answers are text, so
+eval_correctness_catalog.py can compute the right answer from the catalog. Docs answers are text, so
 there is nothing to compute. Instead docs_answer_key.json lists, for each question, a few key
 facts from the docs page that a correct answer must contain ("must_say"), and claims the page
 contradicts ("must_not_say"). This script checks the saved answers (eval_raw_results.json)
@@ -16,7 +16,7 @@ Questions 13 and 15 ask open questions ("what does that mean", "simplest way") w
 checkable answer, so their docs part is not in the key.
 
 Run from src/ (after evaluate.py):
-    python eval_docs_correctness.py
+    python eval_correctness_docs.py
 """
 import json
 import os

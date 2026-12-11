@@ -6,7 +6,7 @@ It compares the original merge ("score") with reciprocal rank fusion ("rrf").
 No LLM is called, so it is fast, free and gives the same result every time.
 
 Run from src/:
-    python eval_retrieval.py
+    python eval_retrieval_docs.py
 """
 import json
 import os

@@ -1,13 +1,13 @@
 """Check the catalog TOOL on its own: does query_model_catalog return the right models?
 
-eval_correctness.py checks the final answer. This script checks one step earlier: it calls
+eval_correctness_catalog.py checks the final answer. This script checks one step earlier: it calls
 the tool directly with fixed filters and compares the models it returns with the models
 worked out from data/model_catalog/model_catalog.csv in plain Python (no SQL).
 If an answer is wrong, this shows whether the tool or the LLM made the mistake.
 No LLM is called. It needs the database running.
 
 Run from src/:
-    python eval_catalog_tool.py
+    python eval_retrieval_catalog.py
 """
 import csv
 import re
