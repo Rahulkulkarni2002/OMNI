@@ -155,10 +155,10 @@ docker compose up --build
 
 This starts three containers: Postgres with pgvector (`db`), the FastAPI backend (`api`, port 8000) and the Streamlit chat (`ui`, http://localhost:8501). If port 8000 is taken, use `OMNI_PORT=8001 docker compose up --build`.
 
-On a fresh database, load the data once (the scraped docs and the catalog are in the repo, so nothing is downloaded):
+On a fresh database, load the data once. The documentation text is not stored in this repo, so this downloads it from NVIDIA's site first:
 
 ```bash
-docker compose run --rm api sh -c "python embed.py && python load_catalog.py"
+docker compose run --rm api sh -c "python ingest.py && python chunk.py && python embed.py && python load_catalog.py"
 ```
 
 ## Run locally
@@ -232,6 +232,6 @@ permission.
 
 Omni is an independent, personal learning project. It is not affiliated with, sponsored by or endorsed by NVIDIA.
 
-The files in `data/raw_docs/` and `data/model_catalog/` contain text and data taken from NVIDIA's public NIM documentation (https://docs.nvidia.com/nim/). That material belongs to NVIDIA and is included here only so the project can be run and evaluated. The copyright notice above covers my code only, not NVIDIA's documentation. NVIDIA, NIM and the model and product names mentioned are trademarks of their respective owners.
+NVIDIA's documentation text is not stored in this repo. `ingest.py` downloads it from NVIDIA's public NIM documentation (https://docs.nvidia.com/nim/) to your own machine when you run it. `data/model_catalog/` holds a small table of facts (model names, precisions, GPU counts, verified GPUs) extracted from NVIDIA's Support Matrix page. The documentation belongs to NVIDIA; the copyright notice above covers my code only. NVIDIA, NIM and the model and product names mentioned are trademarks of their respective owners.
 
 Omni's copy of the documentation can be out of date. For anything that matters, use NVIDIA's own documentation.

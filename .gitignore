@@ -226,3 +226,6 @@ Omni_full_video.mp4
 Omni_demo_short.mp4
 Omni by Structure 25 Pieces.pdf
 omni_full_flow_with_arrows.png
+
+# NVIDIA's documentation text is downloaded by ingest.py and kept local, not published in the repo
+data/raw_docs/*.json
