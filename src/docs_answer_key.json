@@ -1,0 +1,64 @@
+[
+  {"id": 6, "page": "about-nim-llm/nim-offerings",
+   "must_say": [
+     {"fact": "NIM is published within about 72 hours of the upstream model", "any_of": ["72 hours", "three days"]},
+     {"fact": "NIM has community support (Developer Forums)", "any_of": ["developer forums"]},
+     {"fact": "NIM Certified is the enterprise production offering", "any_of": ["enterprise production"]},
+     {"fact": "NIM Certified has a Feature Branch", "any_of": ["feature branch"]},
+     {"fact": "NIM Certified has a Production Branch", "any_of": ["production branch"]},
+     {"fact": "Production Branch needs an NVIDIA AI Enterprise subscription", "any_of": ["ai enterprise subscription"]}
+   ]},
+  {"id": 7, "page": "get-started/prerequisites",
+   "must_say": [
+     {"fact": "Ubuntu 22.04 LTS or later", "any_of": ["ubuntu 22.04"]},
+     {"fact": "Container Toolkit 1.14.0 or later", "any_of": ["1.14.0"]},
+     {"fact": "CUDA SDK 12.9 or later", "any_of": ["12.9"]},
+     {"fact": "GPU driver 580 or later", "any_of": ["580"]},
+     {"fact": "Docker 24.0 or later", "any_of": ["24.0"]}
+   ],
+   "must_not_say": [
+     {"claim": "an NGC Personal API key is required (the page says it is not required for most NIMs)",
+      "pattern": "ngc personal api key is required", "page_says": "not required to access most"}
+   ]},
+  {"id": 8, "page": "deployment/kubernetes-deployment/runai",
+   "must_say": [
+     {"fact": "create an inference workload", "any_of": ["inference workload"]},
+     {"fact": "select NVIDIA NIM as the inference type", "any_of": ["inference type"]},
+     {"fact": "an NGC API key is needed", "any_of": ["ngc api key"]},
+     {"fact": "set the GPU count", "any_of": ["gpu count"]},
+     {"fact": "check readiness at /v1/health/ready", "any_of": ["/v1/health/ready"]}
+   ]},
+  {"id": 9, "page": "troubleshooting/memory",
+   "must_say": [
+     {"fact": "the model needs more VRAM than the GPU provides", "any_of": ["more vram than"]},
+     {"fact": "a model profile that does not match the hardware", "any_of": ["profile"]},
+     {"fact": "KV cache memory", "any_of": ["kv cache"]}
+   ]},
+  {"id": 10, "page": "deployment/model-profiles-and-selection",
+   "must_say": [
+     {"fact": "a pre-validated inference configuration", "any_of": ["pre-validated"]},
+     {"fact": "selected at container startup", "any_of": ["startup"]},
+     {"fact": "profiles are listed in the model manifest", "any_of": ["manifest"]},
+     {"fact": "defined by precision", "any_of": ["precision"]},
+     {"fact": "defined by tensor parallelism", "any_of": ["tensor parallelism"]}
+   ]},
+  {"id": 11, "page": "get-started/quickstart",
+   "must_say": [
+     {"fact": "start the container with docker run", "any_of": ["docker run"]},
+     {"fact": "give the container GPU access with --gpus", "any_of": ["--gpus"]},
+     {"fact": "the service is on port 8000", "any_of": ["8000"]}
+   ]},
+  {"id": 12, "page": "deployment/model-profiles-and-selection",
+   "must_say": [
+     {"fact": "set NIM_MODEL_PROFILE", "any_of": ["nim_model_profile"]},
+     {"fact": "use the profile ID or its description", "any_of": ["profile id"]},
+     {"fact": "list the profiles with list-model-profiles", "any_of": ["list-model-profiles"]}
+   ]},
+  {"id": 14, "page": "deployment/multi-node-deployment",
+   "must_say": [
+     {"fact": "for models too large for a single node", "any_of": ["single node"]},
+     {"fact": "Ray forms the cluster", "any_of": ["ray"]},
+     {"fact": "pipeline parallelism", "any_of": ["pipeline parallelism"]},
+     {"fact": "tensor parallelism", "any_of": ["tensor parallelism"]}
+   ]}
+]
