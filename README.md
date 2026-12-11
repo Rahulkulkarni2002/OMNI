@@ -4,7 +4,7 @@ Omni answers questions about deploying NVIDIA NIM by combining two kinds of data
 
 > Runs locally and in Docker. The knowledge base was audited against the live docs and rebuilt in Nov 2026, and the model catalog was rebuilt from NVIDIA's Support Matrix in Dec 2026; see [Knowledge-base audit](#knowledge-base-audit-nov-2026) and [What went wrong and what I fixed](#what-went-wrong-and-what-i-fixed).
 
-**Evaluation:** retrieval finds the right docs page in the top 5 for 34 of 35 test queries; on 15 end-to-end questions, 15/15 completed with faithfulness 1.00 (LLM judge, claim by claim), and the list answers I can check against the catalog are all correct. See [Evaluation](#evaluation) for what these do and do not measure.
+**Evaluation:** retrieval finds the right docs page in the top 5 for 34 of 35 test queries; on 15 end-to-end questions, 15/15 completed with faithfulness 1.00 (LLM judge, claim by claim), and the list answers I can check against the catalog are all correct. The catalog tool, tested on its own, returns exactly the right models in 12 of 12 checks, and a first answer-key check of the docs answers passes 7 of 8 (it found one answer that was faithful but wrong). See [Evaluation](#evaluation) for what these do and do not measure.
 
 **Example question:** *"What precision does Nemotron 3 Ultra 550B support?"*
 The agent looks the model up in the catalog and answers from that row: BF16 and NVFP4 (NVFP4 only for the NVL72 variant). For questions that also need the documentation, such as *"Which precisions does Llama 3.1 8B Instruct support, and how do I select a specific model profile?"*, it calls both tools and lists its sources.
@@ -96,6 +96,20 @@ What each step showed:
 | Models supporting FP8 | 15 models | all 15, no extras |
 | Models needing at least 8 GPUs | 1 model | correct |
 
+### Checking the tool, and the docs answers (Dec 11, 2026)
+
+The checks above left two gaps: the catalog tool was only tested through the final answer, and docs answers had no correctness check. Both now have a first version, with no LLM involved.
+
+| | Check on the tool alone | Check on the final answer |
+|---|---|---|
+| Docs search | `eval_retrieval.py`: 34 of 35 | `eval_docs_correctness.py`: 7 of 8 |
+| Catalog | `eval_catalog_tool.py`: 12 of 12 | `eval_correctness.py`: 10 of 10 |
+
+- **`src/eval_catalog_tool.py`** calls the catalog tool directly with 12 fixed sets of filters (by name, GPU, precision, GPU count, combinations, the empty-and-zero filters from the old bug, and a model that does not exist) and compares the models it returns with the ones worked out from the CSV in plain Python. Result: **12 of 12**. When an answer is wrong, this shows whether the tool or the LLM made the mistake.
+- **`src/eval_docs_correctness.py`** checks docs answers against `docs_answer_key.json`: for each question, a few key facts from the docs page that the answer must contain, and claims the page contradicts. Result on the Dec 3 answers: **7 of 8**. The miss is "What are the system prerequisites for deploying NIM?": the answer says an NGC Personal API key is required, while the Prerequisites page says it is not required for most NIMs. The search had returned an FAQ chunk that says to use a key, not that section, so **the answer scored 1.00 on faithfulness and is still wrong**. It is not fixed yet.
+
+Caveats: the answer key was written after the answers were known, so 7 of 8 is a first version and not a strict test. It checks that key facts are present and one known wrong claim is absent; it does not prove every sentence. The docs parts of two compound questions ("what does that mean for deployment", "simplest way to deploy") are left out because they have no single checkable answer.
+
 **Earlier runs** (older test questions and the hand-typed catalog, so not comparable with the current result):
 
 | Run | Knowledge base | Catalog | Agent prompt | Judge | Completed | Faithfulness |
@@ -110,7 +124,7 @@ How to read this:
 - **The Nov 26 run that scored 1.00 was faithful to wrong data.** One of its answers said Nemotron 3 Ultra 550B supports FP8, because the hand-typed catalog said so; NVIDIA's Support Matrix says BF16 and NVFP4. That is why the catalog was rebuilt and the catalog questions rewritten.
 
 **Limitations:**
-- Faithfulness measures whether the agent sticks to its sources, not whether the answer is right or answers the question asked. The correctness script covers only answers that can be computed from the catalog; docs answers have no correctness check yet.
+- Faithfulness measures whether the agent sticks to its sources, not whether the answer is right or answers the question asked. The catalog correctness script covers only answers that can be computed from the catalog; the docs answer check is a small first version (see above).
 - The judge is Gemini scoring Gemini, and it makes mistakes.
 - 15 questions is a small set, and answers vary from run to run.
 
@@ -141,7 +155,8 @@ The "before" gap has two causes that this check cannot separate: the docs had ch
 
 - **Catalog scope.** The catalog covers the 33 model-specific NIMs in the Support Matrix, not the models validated for model-free NIM or the legacy 1.x list. It has no VRAM figures, because the Support Matrix does not publish them per model. "Smallest GPU count listed" is the smallest tensor-parallel size in the tables, not a guarantee for every GPU.
 - **Refusal is incomplete.** Grounding rules stopped the agent from adding outside knowledge, but it still does not always say when a term in the question is missing from the docs or catalog.
-- **Correctness is only checked where it can be computed.** `eval_correctness.py` covers the catalog part of 10 questions. The 5 docs-only answers, and the docs half of the compound answers, are checked for faithfulness but not for correctness.
+- **One docs answer is wrong.** The prerequisites answer says an NGC Personal API key is required; the docs say it is not required for most NIMs. Found by `eval_docs_correctness.py`, not fixed yet.
+- **The docs answer check is a first version.** It covers 8 questions with a short answer key written after the answers were known. The catalog check (`eval_correctness.py`, 10 questions) computes its expected answers and is exact.
 - **Chunking is by line and word count,** not by heading. Very long single lines (wide table rows) can exceed the target size.
 - **Upstream flakiness.** The Gemini free tier times out at busy hours; the evaluation retries.
 
@@ -192,6 +207,8 @@ python diagnose.py          # checks Postgres, embeddings and Gemini
 python eval_retrieval.py    # optional: retrieval hit rate, no LLM needed
 python evaluate.py          # optional: end-to-end faithfulness (calls Gemini)
 python eval_correctness.py  # optional: checks those answers against the catalog
+python eval_docs_correctness.py  # optional: checks the docs answers against the answer key
+python eval_catalog_tool.py # optional: checks the catalog tool on its own, no LLM needed
 python main.py              # terminal 1: API on :8000
 streamlit run app.py        # terminal 2: UI on :8501
 ```
